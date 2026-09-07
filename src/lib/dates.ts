@@ -39,27 +39,12 @@ function resolveLocale(): string {
   return typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'ko'
 }
 
-const rtf = new Intl.RelativeTimeFormat(resolveLocale(), { numeric: 'auto' })
-
 const absFullFmt = new Intl.DateTimeFormat(resolveLocale(), {
   dateStyle: 'medium',
   timeStyle: 'short',
 })
 
 export const DAY_MS = 24 * 60 * 60 * 1000
-
-const MINUTE = 60
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
-
-export function formatRelativeTime(iso: string, now = new Date()): string {
-  const diffSec = Math.round((now.getTime() - new Date(iso).getTime()) / 1000)
-  if (diffSec < 0 || diffSec >= 7 * DAY) return absFullFmt.format(new Date(iso))
-  if (diffSec < MINUTE) return rtf.format(-diffSec, 'second')
-  if (diffSec < HOUR) return rtf.format(-Math.round(diffSec / MINUTE), 'minute')
-  if (diffSec < DAY) return rtf.format(-Math.round(diffSec / HOUR), 'hour')
-  return rtf.format(-Math.round(diffSec / DAY), 'day')
-}
 
 export function formatAbsoluteTime(iso: string): string {
   return absFullFmt.format(new Date(iso))

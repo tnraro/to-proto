@@ -3,7 +3,7 @@ import { VOMIT_TYPES } from '../types'
 import { PhotoThumb } from './PhotoThumb'
 import { CatAvatar } from './CatAvatar'
 import { DropdownMenu } from './ui/DropdownMenu'
-import { RelativeTime } from './ui/RelativeTime'
+import { Time } from './ui/Time'
 
 interface Props {
   items: TimelineItem[]
@@ -75,7 +75,7 @@ function RecordListItem({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-base font-semibold text-gray-900">{cat?.name ?? '?'}</span>
-          <RelativeTime iso={record.datetime} />
+          <Time iso={record.datetime} />
         </div>
         {record.memo && <p className="mt-1 whitespace-pre-line break-words text-sm text-gray-500">{record.memo}</p>}
         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -132,7 +132,7 @@ function MarkerListItem({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-base font-semibold text-gray-900">{markerType?.name ?? '알 수 없는 종류'}</span>
-          <RelativeTime iso={marker.datetime} />
+          <Time iso={marker.datetime} />
         </div>
         {marker.catIds.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-1.5">

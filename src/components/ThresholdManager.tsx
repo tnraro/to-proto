@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Cat, ThresholdRule, VomitType } from '../types'
 import { VOMIT_TYPES, VOMIT_TYPE_KEYS } from '../types'
 import { RULE_PRESETS } from '../lib/thresholds'
-import { RelativeTime } from './ui/RelativeTime'
+import { Time } from './ui/Time'
 import type { RuleInput, Store } from '../hooks/useStore'
 
 const WINDOWS = [
@@ -80,7 +80,7 @@ export function ThresholdManager({ cats, rules, alertLog, addRule, updateRule, d
                   <div className="text-sm font-medium">
                     {a.catName} · {a.typeLabel} · {a.windowDays}일 내 {a.maxCount}회 이상 (현재 {a.count}회)
                   </div>
-                  <RelativeTime iso={a.createdAt} />
+                  <Time iso={a.createdAt} />
                 </div>
                 <button
                   onClick={() => deleteAlert(a.id)}
