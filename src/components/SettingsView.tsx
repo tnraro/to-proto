@@ -39,7 +39,7 @@ export function SettingsView({
   const pwaStatus = usePwaStatus()
 
   return (
-    <div className="space-y-6 p-4">
+    <div data-testid="settings-view" className="space-y-6 p-4">
       <section>
         <h2 className="mb-3 text-sm font-semibold text-gray-600">고양이 관리</h2>
         <CatManager cats={cats} renameCat={renameCat} updateCatPhoto={updateCatPhoto} deleteCat={deleteCat} onAddCat={onAddCat} />
@@ -109,6 +109,7 @@ export function SettingsView({
             <button
               key={opt.value}
               type="button"
+              data-testid={`indicator-${opt.value}`}
               aria-pressed={indicator === opt.value}
               onClick={() => onIndicatorChange(opt.value)}
               className={`min-h-9 rounded-full border px-3.5 text-sm transition ${
@@ -131,6 +132,7 @@ export function SettingsView({
         {confirming ? (
           <div className="flex items-center gap-2">
             <button
+              data-testid="settings-reset-confirm"
               onClick={() => {
                 resetAll()
                 setConfirming(false)
@@ -149,6 +151,7 @@ export function SettingsView({
           </div>
         ) : (
           <button
+            data-testid="settings-reset"
             onClick={() => setConfirming(true)}
             className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100"
           >
@@ -188,7 +191,9 @@ function PhotoStat({ cats }: { cats: Store['cats'] }) {
   }, [cats])
   return (
     <div className="rounded-lg bg-gray-50 px-3 py-2.5 text-center">
-      <div className="text-lg font-bold text-gray-800">{count ?? '…'}</div>
+      <div data-testid="photo-stat-count" className="text-lg font-bold text-gray-800">
+        {count ?? '…'}
+      </div>
       <div className="text-xs text-gray-500">사진</div>
     </div>
   )

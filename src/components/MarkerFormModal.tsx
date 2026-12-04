@@ -33,7 +33,12 @@ export function MarkerFormModal({ markerTypes, cats, initial, onSubmit, onClose,
   const contentRef = useRef<MarkerFormHandle | null>(null)
   if (!initial) return null
   return (
-    <Modal open onClose={() => contentRef.current?.requestClose()} contentClassName="max-h-[85vh] overflow-y-auto">
+    <Modal
+      open
+      onClose={() => contentRef.current?.requestClose()}
+      ariaLabel={initial.context !== 'add' ? '마커 수정' : '마커 추가'}
+      contentClassName="max-h-[85vh] overflow-y-auto"
+    >
       <MarkerFormContent
         ref={contentRef}
         markerTypes={markerTypes}
@@ -145,7 +150,7 @@ function MarkerFormContent({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} data-testid="marker-form" className="space-y-4">
       <h2 className="text-lg font-bold">{initial.context !== 'add' ? '마커 수정' : '마커 추가'}</h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -153,6 +158,7 @@ function MarkerFormContent({
           <span className="mb-1 block text-sm font-medium text-gray-600">날짜 · 시간</span>
           <input
             type="datetime-local"
+            data-testid="marker-datetime"
             value={datetime}
             onChange={(e) => setDatetime(e.target.value)}
             className="w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 focus:border-primary focus:bg-white focus:outline-none"
@@ -162,6 +168,7 @@ function MarkerFormContent({
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-600">마커 종류</span>
           <select
+            data-testid="marker-type"
             value={addingType ? '__new' : typeId}
             onChange={(e) => {
               if (e.target.value === '__new') {
@@ -223,6 +230,7 @@ function MarkerFormContent({
               <button
                 key={c.id}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => toggleCat(c.id)}
                 className={`min-h-10 rounded-full border px-3.5 text-sm transition ${
                   selected
@@ -240,6 +248,7 @@ function MarkerFormContent({
       <label className="block">
         <span className="mb-1 block text-sm font-medium text-gray-600">메모 (선택)</span>
         <textarea
+          data-testid="marker-memo"
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
           rows={2}
@@ -256,12 +265,18 @@ function MarkerFormContent({
       <div className="flex gap-2">
         <button
           type="submit"
+          data-testid="marker-submit"
           disabled={!datetime || !typeId}
           className="rounded-lg bg-primary px-5 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-40"
         >
           {initial.context !== 'add' ? '수정 저장' : '마커 추가'}
         </button>
-        <button type="button" onClick={requestClose} className="rounded-lg border border-gray-200 px-4 py-2 text-gray-600">
+        <button
+          type="button"
+          data-testid="marker-cancel"
+          onClick={requestClose}
+          className="rounded-lg border border-gray-200 px-4 py-2 text-gray-600"
+        >
           취소
         </button>
       </div>

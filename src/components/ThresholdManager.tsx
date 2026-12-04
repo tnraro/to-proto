@@ -35,7 +35,7 @@ export function ThresholdManager({ cats, rules, alertLog, addRule, updateRule, d
   }
 
   return (
-    <div className="space-y-8 p-4">
+    <div data-testid="alert-view" className="space-y-8 p-4">
       <section>
         <h2 className="mb-3 text-sm font-semibold text-gray-600">임계값 규칙</h2>
         <RuleForm
@@ -128,11 +128,16 @@ function RuleForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-card border border-gray-100 bg-white p-4 shadow-card">
+    <form
+      onSubmit={submit}
+      data-testid="rule-form"
+      className="space-y-3 rounded-card border border-gray-100 bg-white p-4 shadow-card"
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-600">고양이</span>
           <select
+            data-testid="rule-cat"
             value={catId}
             onChange={(e) => setCatId(e.target.value)}
             className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 focus:border-primary focus:bg-white focus:outline-none"
@@ -148,6 +153,7 @@ function RuleForm({
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-600">토 종류</span>
           <select
+            data-testid="rule-type"
             value={type}
             onChange={(e) => setType(e.target.value as 'all' | VomitType)}
             className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 focus:border-primary focus:bg-white focus:outline-none"
@@ -163,6 +169,7 @@ function RuleForm({
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-600">집계 기간</span>
           <select
+            data-testid="rule-window"
             value={windowDays}
             onChange={(e) => setWindowDays(Number(e.target.value))}
             className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 focus:border-primary focus:bg-white focus:outline-none"
@@ -178,6 +185,7 @@ function RuleForm({
           <span className="mb-1 block text-sm font-medium text-gray-600">이상 기준 횟수</span>
           <input
             type="number"
+            data-testid="rule-max"
             min={1}
             value={maxCount}
             onChange={(e) => setMaxCount(Number(e.target.value))}
@@ -189,6 +197,7 @@ function RuleForm({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"
+          data-testid="rule-submit"
           className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
         >
           {editing ? '규칙 수정' : '규칙 추가'}

@@ -245,14 +245,20 @@ function Shell() {
           ariaLabel="추가 메뉴"
           placement="top"
           items={[
-            { label: '구토 기록 추가', onClick: openAddFromFAB },
-            { label: '마커 추가', onClick: () => openMarkerForm(null, activeTab === 'calendar' ? calendarDate : null) },
+            { label: '구토 기록 추가', testId: 'fab-add-record', onClick: openAddFromFAB },
+            {
+              label: '마커 추가',
+              testId: 'fab-add-marker',
+              onClick: () => openMarkerForm(null, activeTab === 'calendar' ? calendarDate : null),
+            },
           ]}
           renderTrigger={(toggle, ref) => (
             <button
               ref={ref}
               type="button"
               onClick={toggle}
+              aria-label="추가 메뉴"
+              data-testid="fab-add"
               className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-white shadow-[0_8px_20px_rgba(5,150,105,0.45),0_2px_6px_rgba(0,0,0,0.15)] active:scale-95 active:shadow-[0_4px_10px_rgba(5,150,105,0.35)]"
             >
               +
@@ -288,6 +294,7 @@ function Shell() {
             <button
               key={t.id}
               onClick={() => navigate(`/${t.id}`)}
+              data-testid={`tab-${t.id}`}
               className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${
                 activeTab === t.id ? 'font-semibold text-primary' : 'text-gray-500'
               }`}
@@ -297,7 +304,10 @@ function Shell() {
               )}
               {t.label}
               {t.id === 'alert' && alertLog.length > 0 && (
-                <span className="rounded-full bg-red-100 px-1.5 py-px text-[10px] font-medium text-red-600">
+                <span
+                  data-testid="alert-badge"
+                  className="rounded-full bg-red-100 px-1.5 py-px text-[10px] font-medium text-red-600"
+                >
                   {alertLog.length}
                 </span>
               )}

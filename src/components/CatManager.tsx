@@ -18,6 +18,7 @@ export function CatManager({ cats, renameCat, updateCatPhoto, deleteCat, onAddCa
   return (
     <div className="space-y-4">
       <button
+        data-testid="cat-add"
         onClick={onAddCat}
         className="min-h-11 w-full rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 font-medium text-primary hover:bg-primary/10"
       >
@@ -130,6 +131,7 @@ function EditCatName({
     <span className="flex gap-1">
       <input
         autoFocus
+        data-testid="cat-rename-input"
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {
@@ -138,7 +140,11 @@ function EditCatName({
         }}
         className="w-24 rounded border border-gray-300 px-2 py-1 text-sm"
       />
-      <button onClick={save} className="rounded bg-emerald-600 px-2 py-1 text-xs text-white">
+      <button
+        onClick={save}
+        data-testid="cat-rename-save"
+        className="rounded bg-emerald-600 px-2 py-1 text-xs text-white"
+      >
         저장
       </button>
       <button onClick={onCancel} className="rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100">

@@ -85,11 +85,12 @@ export function StatsView({ records }: Props) {
   }, [filtered, stackedTypes])
 
   return (
-    <div className="space-y-4 p-4">
+    <div data-testid="stats-view" className="space-y-4 p-4">
       <div className="flex flex-wrap items-center gap-2">
         {PERIODS.map((p) => (
           <button
             key={p.label}
+            data-testid={`stats-period-${p.days === Infinity ? 'all' : p.days}`}
             onClick={() => setPeriodDays(p.days)}
             className={`min-h-9 rounded-full px-4 text-sm ${
               periodDays === p.days
@@ -100,7 +101,7 @@ export function StatsView({ records }: Props) {
             {p.label}
           </button>
         ))}
-        <span className="ml-auto text-sm font-semibold text-gray-700">
+        <span data-testid="stats-total" className="ml-auto text-sm font-semibold text-gray-700">
           {periodDays === Infinity ? '전체' : `최근 ${periodDays}일`} 총 {total}회
         </span>
       </div>

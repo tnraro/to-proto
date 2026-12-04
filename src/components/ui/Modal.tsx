@@ -10,6 +10,8 @@ interface Props {
   closeOnBackdrop?: boolean
   drawer?: boolean
   contentClassName?: string
+  /** Accessible name for the dialog */
+  ariaLabel?: string
   children: ReactNode
 }
 
@@ -22,6 +24,7 @@ export function Modal({
   closeOnBackdrop = true,
   drawer = true,
   contentClassName,
+  ariaLabel,
   children,
 }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null)
@@ -128,6 +131,7 @@ export function Modal({
       }}
       role="dialog"
       aria-modal="true"
+      aria-label={ariaLabel}
     >
       <div
         ref={sheetRef}

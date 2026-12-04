@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 export interface DropdownItem {
   label: string
   danger?: boolean
+  testId?: string
   onClick: () => void
 }
 
@@ -95,6 +96,7 @@ export function DropdownMenu({ items, beforeClose, ariaLabel = '메뉴', placeme
               {items.map((item) => (
                 <button
                   key={item.label}
+                  data-testid={item.testId}
                   onClick={() => run(item)}
                   className={`block min-h-11 w-full px-4 text-left text-sm ${
                     item.danger ? 'text-red-500 hover:bg-red-50' : 'text-gray-700 hover:bg-gray-50'

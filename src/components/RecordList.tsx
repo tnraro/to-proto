@@ -68,7 +68,7 @@ function RecordListItem({
   onDelete: (id: string) => void
 }) {
   return (
-    <li className="flex gap-3 px-4 py-3.5">
+    <li data-testid="timeline-item" data-kind="record" className="flex gap-3 px-4 py-3.5">
       <div className="mt-0.5">
         <CatAvatar cat={cat} />
       </div>
@@ -101,8 +101,8 @@ function RecordListItem({
       <DropdownMenu
         ariaLabel="기록 메뉴"
         items={[
-          { label: '수정', onClick: () => onEdit(record) },
-          { label: '삭제', danger: true, onClick: () => onDelete(record.id) },
+          { label: '수정', testId: 'record-edit', onClick: () => onEdit(record) },
+          { label: '삭제', danger: true, testId: 'record-delete', onClick: () => onDelete(record.id) },
         ]}
       />
     </li>
@@ -123,7 +123,7 @@ function MarkerListItem({
   onDelete: (id: string) => void
 }) {
   return (
-    <li className="flex gap-3 px-4 py-3.5">
+    <li data-testid="timeline-item" data-kind="marker" className="flex gap-3 px-4 py-3.5">
       <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-500">
         <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
           <path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
@@ -159,8 +159,8 @@ function MarkerListItem({
       <DropdownMenu
         ariaLabel="마커 메뉴"
         items={[
-          { label: '수정', onClick: () => onEdit(marker) },
-          { label: '삭제', danger: true, onClick: () => onDelete(marker.id) },
+          { label: '수정', testId: 'marker-edit', onClick: () => onEdit(marker) },
+          { label: '삭제', danger: true, testId: 'marker-delete', onClick: () => onDelete(marker.id) },
         ]}
       />
     </li>

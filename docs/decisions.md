@@ -6,6 +6,10 @@ Rationale behind non-obvious design choices. What the system does is visible in 
 
 `Migration.up` must be synchronous: it runs inside the `upgradeneeded` transaction, which commits as soon as its request queue goes idle, so async work cannot be reliably awaited there — a rejected promise would surface as an unhandled rejection while the DB still opens. `DB_VERSION` is `MIGRATIONS.length` and each migration's version is its index + 1, so the previously possible drift between a hardcoded constant and the migration list is impossible by construction.
 
+## E2E tests drive system Chromium through puppeteer-core
+
+Playwright is excluded because Arch Linux is not a supported target. `puppeteer-core` is a CDP client only: it never downloads a browser, so the same specs run against Arch's `chromium` package locally and against Chrome on CI (`browser-actions/setup-chrome`, passed as `CHROME_PATH`). Specs use the `.e2e.ts` suffix and an explicit runner (`scripts/e2e.ts`), which keeps a bare `bun test` browser-free. Every test gets a fresh browser context, so IndexedDB, localStorage, caches, and service workers start empty.
+
 ## Data migrations run async after the DB opens
 
 Schema migrations stay synchronous inside `upgradeneeded`; data migrations run after the connection opens and block the first read/write — all store access goes through `openDB`, which awaits them. Their `up` is async because it awaits IDB requests inside a normal readwrite transaction, where pending requests keep the transaction alive; other async work (image decode, fetch) must happen outside the tx.

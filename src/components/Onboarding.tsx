@@ -51,7 +51,10 @@ export function Onboarding({ onFinish }: Props) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-emerald-50 via-white to-purple-50 px-6 py-10">
+    <main
+      data-testid="onboarding"
+      className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-emerald-50 via-white to-purple-50 px-6 py-10"
+    >
       <img src="./icon.svg" alt="" className="h-20 w-20 rounded-3xl shadow-pop" />
       <h1 className="mt-5 text-2xl font-bold text-gray-900">고양이 토 기록</h1>
       <p className="mt-2 text-center text-sm text-gray-500">
@@ -65,6 +68,8 @@ export function Onboarding({ onFinish }: Props) {
           <div className="flex gap-2">
             <input
               ref={inputRef}
+              data-testid="onboarding-name"
+              aria-label="고양이 이름"
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
@@ -79,6 +84,7 @@ export function Onboarding({ onFinish }: Props) {
             />
             <button
               type="button"
+              data-testid="onboarding-add"
               onClick={add}
               disabled={!name.trim()}
               className="min-h-12 shrink-0 rounded-xl bg-primary px-4 font-medium text-white hover:bg-primary-hover disabled:opacity-40"
@@ -115,6 +121,7 @@ export function Onboarding({ onFinish }: Props) {
 
           <button
             type="button"
+            data-testid="onboarding-finish"
             onClick={() => void finish()}
             disabled={items.length === 0 || starting}
             className="mt-4 min-h-12 w-full rounded-xl bg-primary font-semibold text-white hover:bg-primary-hover disabled:opacity-40"
@@ -130,7 +137,7 @@ export function Onboarding({ onFinish }: Props) {
       <p className="mt-6 text-xs text-gray-400">
         사진은 선택이며, 나중에 설정에서 언제든 추가할 수 있어요
       </p>
-    </div>
+    </main>
   )
 }
 

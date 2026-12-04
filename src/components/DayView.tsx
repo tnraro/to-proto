@@ -194,7 +194,9 @@ export function DayView({
               {dragProgress >= 1 && <span className="text-xs font-medium text-blue-500">놓으면 닫힘</span>}
             </span>
           </div>
-          <h3 className="text-sm font-semibold text-gray-600">{dayLabel(selectedKey)}</h3>
+          <h3 data-testid="day-view-date" className="text-sm font-semibold text-gray-600">
+            {dayLabel(selectedKey)}
+          </h3>
         </div>
         <div ref={scrollRef} className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain">
           <RecordList

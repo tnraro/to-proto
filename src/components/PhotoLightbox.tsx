@@ -69,6 +69,7 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose }: Props) {
       }}
       role="dialog"
       aria-modal="true"
+      aria-label="사진 보기"
     >
       <button
         onClick={onClose}

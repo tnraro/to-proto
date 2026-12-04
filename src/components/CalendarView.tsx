@@ -236,17 +236,18 @@ export function CalendarView({
   const anchorLabel = monthLabel(monthFromIndex(scrollState.anchorIdx))
 
   return (
-    <div className="flex h-full flex-col">
+    <div data-testid="calendar-view" className="flex h-full flex-col">
       <div className="flex shrink-0 items-center justify-between px-4 py-2">
         <button
           onClick={dayViewOpen ? () => setDayViewOpen(false) : undefined}
           className="flex h-10 w-10 items-center justify-center rounded-full text-gray-600 hover:bg-gray-200"
           style={{ opacity: dayViewOpen ? 1 : 0, transition: 'opacity 200ms ease-out' }}
           aria-label="월 보기"
+          data-testid="day-view-close"
         >
           ‹
         </button>
-        <h2 className="text-lg font-bold">
+        <h2 data-testid="month-label" className="text-lg font-bold">
           {dayViewOpen ? monthLabel(parseDateKey(selectedKey)) : anchorLabel}
         </h2>
         <button
@@ -296,6 +297,7 @@ export function CalendarView({
 
       <div className="relative min-h-0 flex-1">
         <div
+          inert={dayViewOpen}
           className="absolute inset-0"
           style={{
             transition: 'opacity 200ms ease-out, transform 200ms ease-out',
@@ -306,6 +308,7 @@ export function CalendarView({
         >
           <div
             ref={viewportRef}
+            data-testid="month-viewport"
             className="relative h-full touch-none overflow-hidden"
             onPointerDown={(e) => {
               if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -342,6 +345,7 @@ export function CalendarView({
                       <button
                         key={i}
                         disabled={!cell}
+                        data-testid={key ? `day-cell-${key}` : undefined}
                         onClick={() => {
                           if (suppressClickRef.current || !cell) return
                           setSelectedKey(toDateKey(cell))
@@ -367,6 +371,7 @@ export function CalendarView({
                         {dayMarkers && dayMarkers.length > 0 && (
                           <span className="mt-0.5 flex items-center gap-0.5">
                             <span
+                              data-testid="day-marker"
                               className="flex-1 truncate rounded bg-blue-50 px-1 text-[10px] leading-tight text-blue-600"
                               title={markerTypes.find((t) => t.id === dayMarkers[0].typeId)?.name}
                             >
@@ -379,14 +384,14 @@ export function CalendarView({
                         )}
                         {indicator === 'count' ? (
                           list && list.length > 0 ? (
-                            <span className="mt-0.5 flex items-center gap-1">
+                            <span data-testid="day-indicator-count" className="mt-0.5 flex items-center gap-1">
                               <span className="inline-block h-2 w-2 rounded-full bg-gray-400" />
                               <span className="text-[10px] leading-none text-gray-500">{list.length}</span>
                             </span>
                           ) : null
                         ) : indicator === 'pie' ? (
                           list && list.length > 0 ? (
-                            <span className="mt-0.5 flex items-center gap-1">
+                            <span data-testid="day-indicator-pie" className="mt-0.5 flex items-center gap-1">
                               <span
                                 className="h-3.5 w-3.5 rounded-full"
                                 style={{
@@ -400,7 +405,10 @@ export function CalendarView({
                           ) : null
                         ) : (
                           summary && (
-                            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <span
+                              data-testid="day-indicator-summary"
+                              className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+                            >
                               {summary.slice(0, MAX_TYPE_PAIRS).map(({ type, count }) => (
                                 <span
                                   key={type}
@@ -430,6 +438,9 @@ export function CalendarView({
       </div>
     </div>
     <div
+      data-testid="day-view"
+      data-open={dayViewOpen}
+      inert={!dayViewOpen}
       className="absolute inset-0"
       style={{
         transition: 'opacity 200ms ease-out, transform 200ms ease-out',

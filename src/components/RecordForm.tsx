@@ -95,12 +95,13 @@ export function RecordForm({ cats, initial, onSubmit, onClose, onAddCat, refresh
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} data-testid="record-form" className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-600">날짜 · 시간</span>
           <input
             type="datetime-local"
+            data-testid="record-datetime"
             value={datetime}
             onChange={(e) => setDatetime(e.target.value)}
             className="w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 focus:border-primary focus:bg-white focus:outline-none"
@@ -123,6 +124,7 @@ export function RecordForm({ cats, initial, onSubmit, onClose, onAddCat, refresh
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-gray-600">고양이</span>
             <select
+              data-testid="record-cat"
               value={catId}
               onChange={(e) => {
                 if (e.target.value === '__new') {
@@ -154,6 +156,8 @@ export function RecordForm({ cats, initial, onSubmit, onClose, onAddCat, refresh
               <button
                 key={k}
                 type="button"
+                data-testid={`record-type-${k}`}
+                aria-pressed={selected}
                 onClick={() => toggleType(k)}
                 className={`min-h-11 rounded-full border px-3.5 py-2 text-sm transition ${
                   selected
@@ -177,6 +181,7 @@ export function RecordForm({ cats, initial, onSubmit, onClose, onAddCat, refresh
       <label className="block">
         <span className="mb-1 block text-sm font-medium text-gray-600">메모</span>
         <textarea
+          data-testid="record-memo"
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
           rows={2}
@@ -193,12 +198,18 @@ export function RecordForm({ cats, initial, onSubmit, onClose, onAddCat, refresh
       <div className="flex gap-2">
         <button
           type="submit"
+          data-testid="record-submit"
           disabled={!catId || !datetime || types.length === 0}
           className="rounded-lg bg-primary px-5 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-40"
         >
           {initial.context !== 'add' ? '수정 저장' : '기록 추가'}
         </button>
-        <button type="button" onClick={requestClose} className="rounded-lg border border-gray-200 px-4 py-2 text-gray-600">
+        <button
+          type="button"
+          data-testid="record-cancel"
+          onClick={requestClose}
+          className="rounded-lg border border-gray-200 px-4 py-2 text-gray-600"
+        >
           취소
         </button>
       </div>

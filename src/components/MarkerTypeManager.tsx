@@ -56,6 +56,7 @@ export function MarkerTypeManager({
           ref={inputRef}
           value={name}
           onChange={(e) => setName(e.target.value)}
+          aria-label="새 마커 종류"
           placeholder="새 마커 종류 (예: 건강 검진)"
           className="min-h-11 w-full flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 text-base focus:border-primary focus:bg-white focus:outline-none"
         />

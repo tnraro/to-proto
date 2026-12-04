@@ -18,7 +18,12 @@ export function RecordFormModal({ cats, initial, onSubmit, onClose, onAddCat, re
   const formRef = useRef<RecordFormHandle | null>(null)
   if (!initial) return null
   return (
-    <Modal open onClose={() => formRef.current?.requestClose()} contentClassName="max-h-[85vh] overflow-y-auto">
+    <Modal
+      open
+      onClose={() => formRef.current?.requestClose()}
+      ariaLabel={initial.context !== 'add' ? '기록 수정' : '토 기록 추가'}
+      contentClassName="max-h-[85vh] overflow-y-auto"
+    >
       <h2 className="mb-4 text-lg font-bold">{initial.context !== 'add' ? '기록 수정' : '토 기록 추가'}</h2>
       <RecordForm
         ref={formRef}

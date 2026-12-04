@@ -32,15 +32,14 @@ export function ImageEditorModal({ open, image, aspect, onCancel, onApply }: Pro
   if (!open || !imageUrl) return null
 
   const apply = async () => {
-    if (applying) return
+    if (applying || !cropArea) return
     setApplying(true)
-    if (!cropArea) return
     const blob = await cropImage(image as Blob, cropArea)
     onApply(blob)
   }
 
   return (
-    <Modal open={open} onClose={onCancel} drawer={false}>
+    <Modal open={open} onClose={onCancel} drawer={false} ariaLabel="사진 편집">
       <h2 className="text-lg font-bold">사진 편집</h2>
 
       <div className="relative mt-4 h-72 w-full overflow-hidden rounded-card bg-gray-900">
@@ -72,6 +71,7 @@ export function ImageEditorModal({ open, image, aspect, onCancel, onApply }: Pro
       <div className="mt-5 flex gap-2">
         <button
           type="button"
+          data-testid="crop-cancel"
           onClick={onCancel}
           className="min-h-11 flex-1 rounded-lg border border-gray-200 text-gray-600"
         >
@@ -79,8 +79,9 @@ export function ImageEditorModal({ open, image, aspect, onCancel, onApply }: Pro
         </button>
         <button
           type="button"
+          data-testid="crop-apply"
           onClick={() => void apply()}
-          disabled={applying}
+          disabled={applying || !cropArea}
           className="min-h-11 flex-1 rounded-lg bg-primary font-medium text-white hover:bg-primary-hover disabled:opacity-40"
         >
           {applying ? '적용 중...' : '적용'}

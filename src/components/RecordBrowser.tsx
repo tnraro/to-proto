@@ -53,7 +53,7 @@ export function RecordBrowser({
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div data-testid="record-browser" className="flex h-full flex-col">
       <FilterPanel
         cats={cats}
         markerTypes={markerTypes}

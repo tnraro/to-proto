@@ -38,12 +38,14 @@ export function CatFormModal({ open, onClose, onAdd }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={onClose}>
+    <Modal open={open} onClose={onClose} ariaLabel="고양이 등록">
       <h2 className="text-lg font-bold">고양이 등록</h2>
       <p className="mt-1 text-sm text-gray-500">기록에 사용할 고양이 이름을 입력하세요</p>
-      <form onSubmit={submit} className="mt-4 space-y-3">
+      <form onSubmit={submit} data-testid="cat-form" className="mt-4 space-y-3">
         <input
           ref={inputRef}
+          data-testid="cat-name"
+          aria-label="고양이 이름"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="고양이 이름"
@@ -74,6 +76,7 @@ export function CatFormModal({ open, onClose, onAdd }: Props) {
         </div>
         <button
           type="submit"
+          data-testid="cat-submit"
           disabled={!name.trim()}
           className="min-h-11 w-full rounded-lg bg-primary font-medium text-white hover:bg-primary-hover disabled:opacity-40"
         >

@@ -70,6 +70,7 @@ export function PhotoSection({ items, onChange }: Props) {
         ))}
         <button
           type="button"
+          aria-label="사진 추가"
           onClick={() => fileRef.current?.click()}
           className="flex h-20 w-20 items-center justify-center rounded-lg border-2 border-dashed border-gray-300 text-2xl text-gray-400 hover:border-emerald-400 hover:text-emerald-500"
         >
@@ -78,6 +79,7 @@ export function PhotoSection({ items, onChange }: Props) {
       </div>
       <input
         ref={fileRef}
+        data-testid="photo-input"
         type="file"
         accept="image/*"
         multiple
