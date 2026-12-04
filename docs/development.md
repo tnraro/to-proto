@@ -32,7 +32,7 @@ bun run icons        # regenerate public/ icons (scripts/gen-icons.mjs, sharp-ba
 - `E2E_PORT` — preview port, default 4173.
 - `E2E_HEADED=1` — show the browser while debugging.
 
-Failures write screenshots to `test-results/`.
+Failures write screenshots to `test-results/`. With `E2E_BROWSER_URL` the browser may run on another host or in a container; file-upload fixtures are resolved by the browser, so the repository must be readable at the same path there.
 
 ## Verification
 
@@ -46,4 +46,5 @@ bun run test:e2e
 ## Rules
 
 - Changing the IndexedDB schema requires bumping `DB_VERSION` in `src/lib/db.ts` and adding a migration in `src/lib/migrations.ts`. Never edit already-shipped migration snapshots — add a new version instead.
+- Browser specs use the `.e2e.ts` suffix and go through `e2e/helpers/`: one fresh browser context per test, service workers blocked unless the spec opts in. Wait for rendered state, not fixed delays; assert visible text. Add `data-testid` only where roles and accessible names are ambiguous, and never add test-only branches to app code.
 - Follow AGENTS.md for comment and documentation policy.

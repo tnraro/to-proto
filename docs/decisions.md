@@ -8,7 +8,7 @@ Rationale behind non-obvious design choices. What the system does is visible in 
 
 ## E2E tests drive system Chromium through puppeteer-core
 
-Playwright is excluded because Arch Linux is not a supported target. `puppeteer-core` is a CDP client only: it never downloads a browser, so the same specs run against Arch's `chromium` package locally and against Chrome on CI (`browser-actions/setup-chrome`, passed as `CHROME_PATH`). Specs use the `.e2e.ts` suffix and an explicit runner (`scripts/e2e.ts`), which keeps a bare `bun test` browser-free. Every test gets a fresh browser context, so IndexedDB, localStorage, caches, and service workers start empty.
+Playwright is excluded because Arch Linux is not a supported target. `puppeteer-core` is a CDP client only: it never downloads a browser, so the same specs run against Arch's `chromium` package locally and against Chrome on CI (`browser-actions/setup-chrome`, passed as `CHROME_PATH`). Specs use the `.e2e.ts` suffix and an explicit runner (`scripts/e2e.ts`), which keeps a bare `bun test` browser-free. Every test gets a fresh browser context, so IndexedDB, localStorage, caches, and service workers start empty. Service workers are blocked by default because a stale precache would assert against old assets; only the PWA spec opts in.
 
 ## Data migrations run async after the DB opens
 
