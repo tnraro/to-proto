@@ -7,10 +7,7 @@ export function usePhotoUrl(photoId?: string): string | undefined {
   useEffect(() => {
     let cancelled = false
     let objectUrl: string | undefined
-    if (!photoId) {
-      setUrl(undefined)
-      return
-    }
+    if (!photoId) return
     void (async () => {
       const blob = await getPhoto(photoId)
       if (!blob || cancelled) return
@@ -23,5 +20,5 @@ export function usePhotoUrl(photoId?: string): string | undefined {
     }
   }, [photoId])
 
-  return url
+  return photoId ? url : undefined
 }

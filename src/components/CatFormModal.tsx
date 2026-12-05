@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { putPhoto, uid } from '../lib/storage'
 import { resizeImage } from '../lib/image'
 import { Modal } from './ui/Modal'
@@ -6,23 +6,14 @@ import { PhotoPreview } from './PhotoPreview'
 import { PhotoPicker } from './ui/PhotoPicker'
 
 interface Props {
-  open: boolean
   onClose: () => void
   onAdd: (name: string, photoId?: string) => void
 }
 
-export function CatFormModal({ open, onClose, onAdd }: Props) {
+/** Mounted only while open, so initial state is always a blank form */
+export function CatFormModal({ onClose, onAdd }: Props) {
   const [name, setName] = useState('')
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (open) {
-      setName('')
-      setPhotoBlob(null)
-      setTimeout(() => inputRef.current?.focus(), 0)
-    }
-  }, [open])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,12 +29,12 @@ export function CatFormModal({ open, onClose, onAdd }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} ariaLabel="고양이 등록">
+    <Modal open onClose={onClose} ariaLabel="고양이 등록">
       <h2 className="text-lg font-bold">고양이 등록</h2>
       <p className="mt-1 text-sm text-gray-500">기록에 사용할 고양이 이름을 입력하세요</p>
       <form onSubmit={submit} data-testid="cat-form" className="mt-4 space-y-3">
         <input
-          ref={inputRef}
+          autoFocus
           data-testid="cat-name"
           aria-label="고양이 이름"
           value={name}

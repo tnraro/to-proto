@@ -286,7 +286,7 @@ function Shell() {
         refresh={store.refresh}
       />
 
-      <CatFormModal open={catModalOpen} onClose={() => setCatModalOpen(false)} onAdd={handleCatAdd} />
+      {catModalOpen && <CatFormModal onClose={() => setCatModalOpen(false)} onAdd={handleCatAdd} />}
 
       <nav className="shrink-0 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid max-w-3xl grid-cols-5">

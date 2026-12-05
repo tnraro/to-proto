@@ -1,45 +1,35 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Cropper, { type Area, type Point } from 'react-easy-crop'
 import { Modal } from './ui/Modal'
 import { cropImage } from '../lib/cropImage'
+import { useObjectUrl } from '../lib/useObjectUrl'
 
 interface Props {
-  open: boolean
-  image: Blob | null
+  image: Blob
   aspect: number
   onCancel: () => void
   onApply: (blob: Blob) => void
 }
 
-export function ImageEditorModal({ open, image, aspect, onCancel, onApply }: Props) {
-  const [imageUrl, setImageUrl] = useState<string>()
+/** Mounted only while an image is being edited, so crop state starts fresh per image */
+export function ImageEditorModal({ image, aspect, onCancel, onApply }: Props) {
+  const imageUrl = useObjectUrl(image)
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
   const [cropArea, setCropArea] = useState<Area | null>(null)
   const [applying, setApplying] = useState(false)
 
-  useEffect(() => {
-    if (!open || !image) return
-    const url = URL.createObjectURL(image)
-    setImageUrl(url)
-    setCrop({ x: 0, y: 0 })
-    setZoom(1)
-    setCropArea(null)
-    setApplying(false)
-    return () => URL.revokeObjectURL(url)
-  }, [open, image])
-
-  if (!open || !imageUrl) return null
+  if (!imageUrl) return null
 
   const apply = async () => {
     if (applying || !cropArea) return
     setApplying(true)
-    const blob = await cropImage(image as Blob, cropArea)
+    const blob = await cropImage(image, cropArea)
     onApply(blob)
   }
 
   return (
-    <Modal open={open} onClose={onCancel} drawer={false} ariaLabel="사진 편집">
+    <Modal open onClose={onCancel} drawer={false} ariaLabel="사진 편집">
       <h2 className="text-lg font-bold">사진 편집</h2>
 
       <div className="relative mt-4 h-72 w-full overflow-hidden rounded-card bg-gray-900">

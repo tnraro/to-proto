@@ -36,16 +36,17 @@ export function PhotoPicker({ onPhoto, aspect, renderTrigger, ref }: Props) {
           e.currentTarget.value = ''
         }}
       />
-      <ImageEditorModal
-        open={editingBlob !== null}
-        image={editingBlob}
-        aspect={aspect}
-        onCancel={() => setEditingBlob(null)}
-        onApply={(blob) => {
-          setEditingBlob(null)
-          onPhoto(blob)
-        }}
-      />
+      {editingBlob && (
+        <ImageEditorModal
+          image={editingBlob}
+          aspect={aspect}
+          onCancel={() => setEditingBlob(null)}
+          onApply={(blob) => {
+            setEditingBlob(null)
+            onPhoto(blob)
+          }}
+        />
+      )}
     </>
   )
 }
