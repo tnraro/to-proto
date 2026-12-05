@@ -11,6 +11,7 @@ import { type RecordFormValues } from './components/RecordForm'
 import { MarkerFormModal, type MarkerFormValues } from './components/MarkerFormModal'
 import { CalendarView } from './components/CalendarView'
 import { StatsView } from './components/StatsView'
+import { MediaView } from './components/MediaView'
 import { AlertModal } from './components/AlertModal'
 import { CatFormModal } from './components/CatFormModal'
 import { Onboarding } from './components/Onboarding'
@@ -23,10 +24,11 @@ import { CALENDAR_INDICATOR_KEY, parseCalendarIndicator } from './lib/calendarIn
 import { requestPersistence } from './lib/storageStats'
 import type { AlertEntry, Marker, VomitRecord } from './types'
 
-type Tab = 'record' | 'calendar' | 'stats' | 'alert' | 'settings'
+type Tab = 'record' | 'media' | 'calendar' | 'stats' | 'alert' | 'settings'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'record', label: '기록' },
+  { id: 'media', label: '미디어' },
   { id: 'calendar', label: '캘린더' },
   { id: 'stats', label: '통계' },
   { id: 'alert', label: '경고' },
@@ -45,11 +47,12 @@ function Shell() {
   const store = useStore()
   const [path, navigate] = useLocation()
   const [matchRecord] = useRoute('/record')
+  const [matchMedia] = useRoute('/media')
   const [matchCalendar] = useRoute('/calendar')
   const [matchStats] = useRoute('/stats')
   const [matchAlert] = useRoute('/alert')
   const [matchSettings] = useRoute('/settings')
-  const isDefaultTab = !matchRecord && !matchCalendar && !matchStats && !matchAlert && !matchSettings
+  const isDefaultTab = !matchRecord && !matchMedia && !matchCalendar && !matchStats && !matchAlert && !matchSettings
   const [calendarDate, setCalendarDate] = useState<string | null>(null)
   const [modalAlerts, setModalAlerts] = useState<AlertEntry[]>([])
   const [catModalOpen, setCatModalOpen] = useState(false)
@@ -215,6 +218,16 @@ function Shell() {
             onDeleteMarker={handleDeleteMarker}
           />
         )}
+        {matchMedia && (
+          <MediaView
+            key={currentCatId ?? 'all'}
+            records={records}
+            markers={markers}
+            cats={cats}
+            markerTypes={markerTypes}
+            currentCatId={currentCatId}
+          />
+        )}
         {(matchCalendar || isDefaultTab) && calendarView}
         {matchStats && <StatsView records={catFilteredRecords} />}
         {matchAlert && (
@@ -289,7 +302,7 @@ function Shell() {
       {catModalOpen && <CatFormModal onClose={() => setCatModalOpen(false)} onAdd={handleCatAdd} />}
 
       <nav className="shrink-0 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto grid max-w-3xl grid-cols-5">
+        <div className="mx-auto grid max-w-3xl grid-cols-6">
           {TABS.map((t) => (
             <button
               key={t.id}

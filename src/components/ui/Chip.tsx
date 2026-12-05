@@ -11,6 +11,7 @@ export function Chip({ selected, onClick, children, className }: Props) {
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={`min-h-9 rounded-full px-3 text-sm transition ${
         selected

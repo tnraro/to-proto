@@ -16,10 +16,11 @@ import {
   waitForText,
 } from './dom'
 
-export type Tab = 'record' | 'calendar' | 'stats' | 'alert' | 'settings'
+export type Tab = 'record' | 'media' | 'calendar' | 'stats' | 'alert' | 'settings'
 
 const TAB_VIEW: Record<Tab, string> = {
   record: 'record-browser',
+  media: 'media-view',
   calendar: 'calendar-view',
   stats: 'stats-view',
   alert: 'alert-view',

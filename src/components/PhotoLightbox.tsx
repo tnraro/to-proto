@@ -4,15 +4,22 @@ import { useMedia } from '../lib/useMedia'
 
 const SWIPE_THRESHOLD = 50
 
+interface MediaLightboxDetail {
+  title: string
+  subtitle?: string
+}
+
 interface Props {
   photoIds: string[]
   initialIndex: number
   onClose: () => void
+  details?: MediaLightboxDetail[]
 }
 
-export function PhotoLightbox({ photoIds, initialIndex, onClose }: Props) {
+export function PhotoLightbox({ photoIds, initialIndex, onClose, details }: Props) {
   const count = photoIds.length
   const [index, setIndex] = useState(initialIndex)
+  const detail = details?.[index % count]
   const media = useMedia(photoIds[index % count])
   useMedia(photoIds[(index - 1 + count) % count])
   useMedia(photoIds[(index + 1) % count])
@@ -79,9 +86,17 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose }: Props) {
         ✕
       </button>
 
-      <span className="mb-2 text-sm text-white/70">
-        {index + 1} / {count}
-      </span>
+      <div className="mb-2 px-16 text-center">
+        {detail && (
+          <div className="mb-1">
+            <p className="text-sm font-medium text-white">{detail.title}</p>
+            {detail.subtitle && <p className="mt-0.5 text-xs text-white/60">{detail.subtitle}</p>}
+          </div>
+        )}
+        <span className="text-sm text-white/70">
+          {index + 1} / {count}
+        </span>
+      </div>
 
       <div className="relative flex w-full flex-1 items-center justify-center px-4 pb-4">
         <button
