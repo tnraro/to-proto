@@ -28,9 +28,12 @@ export function useFormDraft<T extends BaseDraft>(
   const suppressSaveRef = useRef(false)
   const baselineRef = useRef<string | undefined>(undefined)
   const depsRef = useRef(deps)
-  depsRef.current = deps
   const buildDraftRef = useRef(buildDraft)
-  buildDraftRef.current = buildDraft
+
+  useEffect(() => {
+    depsRef.current = deps
+    buildDraftRef.current = buildDraft
+  })
 
   const scheduleSave = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current)

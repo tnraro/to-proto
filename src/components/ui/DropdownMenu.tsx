@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 export interface DropdownItem {
@@ -13,8 +13,8 @@ interface Props {
   beforeClose?: () => void
   ariaLabel?: string
   placement?: 'bottom' | 'top'
-  /** Trigger renderer — toggle() opens the menu. The ref is used for positioning */
-  renderTrigger?: (toggle: () => void, ref: RefObject<HTMLButtonElement | null>) => ReactNode
+  /** Trigger renderer — toggle() opens the menu. The callback ref is used for positioning */
+  renderTrigger?: (toggle: () => void, ref: (el: HTMLButtonElement | null) => void) => ReactNode
 }
 
 const MENU_WIDTH = 128
@@ -22,14 +22,14 @@ const MENU_WIDTH = 128
 export function DropdownMenu({ items, beforeClose, ariaLabel = '메뉴', placement = 'bottom', renderTrigger }: Props) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  const [buttonEl, setButtonEl] = useState<HTMLButtonElement | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node
-      if (buttonRef.current?.contains(target) || menuRef.current?.contains(target)) return
+      if (buttonEl?.contains(target) || menuRef.current?.contains(target)) return
       setOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
@@ -44,14 +44,14 @@ export function DropdownMenu({ items, beforeClose, ariaLabel = '메뉴', placeme
       document.removeEventListener('keydown', onKey)
       window.removeEventListener('scroll', onScroll, true)
     }
-  }, [open])
+  }, [open, buttonEl])
 
   const toggle = () => {
     if (open) {
       setOpen(false)
       return
     }
-    const rect = buttonRef.current?.getBoundingClientRect()
+    const rect = buttonEl?.getBoundingClientRect()
     if (!rect) return
     const left = Math.max(8, Math.min(rect.left + rect.width - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8))
     const top = placement === 'top' ? rect.top - 4 : rect.bottom + 4
@@ -68,10 +68,10 @@ export function DropdownMenu({ items, beforeClose, ariaLabel = '메뉴', placeme
   return (
     <>
       {renderTrigger ? (
-        renderTrigger(toggle, buttonRef)
+        renderTrigger(toggle, setButtonEl)
       ) : (
         <button
-          ref={buttonRef}
+          ref={setButtonEl}
           type="button"
           onClick={toggle}
           className="flex h-11 w-9 shrink-0 items-center justify-center self-start rounded text-gray-400 hover:bg-gray-100"

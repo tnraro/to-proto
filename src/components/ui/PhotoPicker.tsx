@@ -1,4 +1,4 @@
-import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useImperativeHandle, useState, type ReactNode, type Ref } from 'react'
 import { ImageEditorModal } from '../ImageEditorModal'
 
 export interface PhotoPickerHandle {
@@ -15,10 +15,10 @@ interface Props {
 }
 
 export function PhotoPicker({ onPhoto, aspect, renderTrigger, ref }: Props) {
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [inputEl, setInputEl] = useState<HTMLInputElement | null>(null)
   const [editingBlob, setEditingBlob] = useState<Blob | null>(null)
 
-  const open = () => fileRef.current?.click()
+  const open = () => inputEl?.click()
 
   useImperativeHandle(ref, () => ({ open }))
 
@@ -26,14 +26,14 @@ export function PhotoPicker({ onPhoto, aspect, renderTrigger, ref }: Props) {
     <>
       {renderTrigger(open)}
       <input
-        ref={fileRef}
+        ref={setInputEl}
         type="file"
         accept="image/*"
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0]
           if (file) setEditingBlob(file)
-          if (fileRef.current) fileRef.current.value = ''
+          e.currentTarget.value = ''
         }}
       />
       <ImageEditorModal

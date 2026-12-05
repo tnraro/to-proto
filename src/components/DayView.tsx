@@ -49,16 +49,18 @@ export function DayView({
   const scrollRef = useRef<HTMLDivElement>(null)
   const sessionRef = useRef<DragSession>(createDragSession())
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
   const swipeSessionRef = useRef<SwipeSession>(createSwipeSession())
   const swipeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const onNavigateRef = useRef(onNavigate)
-  onNavigateRef.current = onNavigate
   const [dragY, setDragY] = useState<number | null>(null)
   const [dx, setDx] = useState(0)
   const [swipeTransitioning, setSwipeTransitioning] = useState(false)
+  const [areaHeight, setAreaHeight] = useState(0)
 
-  const areaHeight = areaRef.current?.offsetHeight ?? 0
+  useEffect(() => {
+    onCloseRef.current = onClose
+    onNavigateRef.current = onNavigate
+  })
   const dragProgress =
     dragY !== null && areaHeight > 0 ? Math.min(1, dragY / (areaHeight * DRAG_CLOSE_RATIO)) : 0
   // Rotation starts only past the halfway point so the arrow stays put during
@@ -79,6 +81,7 @@ export function DayView({
     const ctx = (): DragContext => ({ container, sheetHeight: area.offsetHeight })
     const unbind = bindGestureListeners(area, {
       onDown: (target, _, y) => {
+        setAreaHeight(area.offsetHeight)
         sessionRef.current = beginDrag(sessionRef.current, target, y)
       },
       onMove: (_, y) => {

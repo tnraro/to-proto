@@ -32,8 +32,11 @@ export function Modal({
   const sessionRef = useRef<DragSession>(createDragSession())
   const downOnBackdrop = useRef(false)
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
   const [dragY, setDragY] = useState<number | null>(null)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
 
   useEffect(() => {
     if (!open) return

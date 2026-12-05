@@ -5,9 +5,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  */
 export function usePhotoReorder(onReorder: (fromKey: string, toKey: string) => void) {
   const onReorderRef = useRef(onReorder)
-  onReorderRef.current = onReorder
   const dragKeyRef = useRef<string | null>(null)
   const [dragKey, setDragKey] = useState<string | null>(null)
+
+  useEffect(() => {
+    onReorderRef.current = onReorder
+  })
 
   const onWindowPointerMove = useCallback((e: PointerEvent) => {
     const fromKey = dragKeyRef.current
@@ -20,13 +23,16 @@ export function usePhotoReorder(onReorder: (fromKey: string, toKey: string) => v
     onReorderRef.current(fromKey, toKey)
   }, [])
 
-  const onWindowPointerEnd = useCallback(() => {
-    dragKeyRef.current = null
-    setDragKey(null)
-    window.removeEventListener('pointermove', onWindowPointerMove)
-    window.removeEventListener('pointerup', onWindowPointerEnd)
-    window.removeEventListener('pointercancel', onWindowPointerEnd)
-  }, [onWindowPointerMove])
+  const onWindowPointerEnd = useCallback(
+    function onEnd() {
+      dragKeyRef.current = null
+      setDragKey(null)
+      window.removeEventListener('pointermove', onWindowPointerMove)
+      window.removeEventListener('pointerup', onEnd)
+      window.removeEventListener('pointercancel', onEnd)
+    },
+    [onWindowPointerMove],
+  )
 
   const onThumbPointerDown = useCallback(
     (e: React.PointerEvent, key: string) => {
