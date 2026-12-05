@@ -21,7 +21,7 @@ function rec(datetime: Date, catId = 'c1', types: VomitType[] = ['food']): Vomit
 const rule1d: ThresholdRule = { id: 'r1', catId: 'c1', windowDays: 1, maxCount: 3, type: null, enabled: true }
 
 describe('evaluateRules', () => {
-  test('24시간 내 4회면 3회 이상 규칙 위반', () => {
+  test('4 times within 24 hours violates a 3-or-more rule', () => {
     const records = [
       rec(new Date('2026-08-13T06:00:00')),
       rec(new Date('2026-08-13T08:00:00')),
@@ -34,7 +34,7 @@ describe('evaluateRules', () => {
     expect(violations[0].catName).toBe('나비')
   })
 
-  test('2회면 위반 아님', () => {
+  test('2 times is not a violation', () => {
     const records = [
       rec(new Date('2026-08-13T06:00:00')),
       rec(new Date('2026-08-13T08:00:00')),
@@ -42,7 +42,7 @@ describe('evaluateRules', () => {
     expect(evaluateRules([rule1d], records, cats, now)).toHaveLength(0)
   })
 
-  test('정확히 3회면 위반 (이상 규칙)', () => {
+  test('exactly 3 times is a violation (at-least rule)', () => {
     const records = [
       rec(new Date('2026-08-13T06:00:00')),
       rec(new Date('2026-08-13T08:00:00')),
@@ -53,7 +53,7 @@ describe('evaluateRules', () => {
     expect(violations[0].count).toBe(3)
   })
 
-  test('윈도우 밖 기록은 집계 제외', () => {
+  test('excludes records outside the window', () => {
     const records = [
       rec(new Date('2026-08-10T06:00:00')), // 3 days ago
       rec(new Date('2026-08-13T06:00:00')),
@@ -66,7 +66,7 @@ describe('evaluateRules', () => {
     expect(violations[0].count).toBe(4) // outside-window record not counted
   })
 
-  test('고양이 필터: 다른 고양이 기록은 제외', () => {
+  test('cat filter: excludes records from other cats', () => {
     const records = [
       rec(new Date('2026-08-13T06:00:00'), 'c1'),
       rec(new Date('2026-08-13T07:00:00'), 'c1'),
@@ -79,7 +79,7 @@ describe('evaluateRules', () => {
     expect(violations[0].count).toBe(4)
   })
 
-  test('종류 필터: 포함 매칭 (다중 종류 기록도 집계)', () => {
+  test('type filter: inclusion matching (counts multi-type records)', () => {
     const rule = { ...rule1d, type: 'bloody' as const }
     const records = [
       rec(new Date('2026-08-13T06:00:00')), // food
@@ -93,14 +93,14 @@ describe('evaluateRules', () => {
     expect(violations[0].count).toBe(4)
   })
 
-  test('비활성 규칙은 무시', () => {
+  test('ignores disabled rules', () => {
     const records = [rec(new Date('2026-08-13T06:00:00')), rec(new Date('2026-08-13T08:00:00')), rec(new Date('2026-08-13T10:00:00')), rec(new Date('2026-08-13T11:00:00'))]
     expect(evaluateRules([{ ...rule1d, enabled: false }], records, cats, now)).toHaveLength(0)
   })
 })
 
-describe('addRecord 경고 생성 시뮬레이션 (evaluateNewRecord)', () => {
-  test('2회 → 3회째 추가 시 경고 1건 (기준 도달)', () => {
+describe('addRecord alert simulation (evaluateNewRecord)', () => {
+  test('adding the 3rd after 2 yields one alert (threshold reached)', () => {
     const before = [
       rec(new Date('2026-08-13T06:00:00')),
       rec(new Date('2026-08-13T08:00:00')),
@@ -111,14 +111,14 @@ describe('addRecord 경고 생성 시뮬레이션 (evaluateNewRecord)', () => {
     expect(newAlerts[0].count).toBe(3)
   })
 
-  test('임계값 미달 상태의 추가는 경고 없음 (0회·1회 상태에서 3회 규칙)', () => {
+  test('no alert when below threshold (3-count rule from 0 or 1)', () => {
     const created = rec(new Date('2026-08-13T10:00:00'))
     expect(evaluateNewRecord([rule1d], [], cats, created, now)).toHaveLength(0)
     const one = [rec(new Date('2026-08-13T06:00:00'))]
     expect(evaluateNewRecord([rule1d], one, cats, created, now)).toHaveLength(0)
   })
 
-  test('이미 위반 중이어도 일치 기록 추가 시 경고 (이상 규칙 재경고)', () => {
+  test('alerts on a matching record even when already violating (re-alerts at-least rule)', () => {
     const existing = [
       rec(new Date('2026-08-13T06:00:00')),
       rec(new Date('2026-08-13T08:00:00')),
@@ -131,7 +131,7 @@ describe('addRecord 경고 생성 시뮬레이션 (evaluateNewRecord)', () => {
     expect(newAlerts[0].count).toBe(5)
   })
 
-  test('과거 날짜 기록 추가는 윈도우 집계에 영향 없음 → 경고 없음', () => {
+  test('adding a past-dated record does not affect the window count, so no alert', () => {
     const existing = [
       rec(new Date('2026-08-13T06:00:00')),
       rec(new Date('2026-08-13T08:00:00')),
@@ -140,7 +140,7 @@ describe('addRecord 경고 생성 시뮬레이션 (evaluateNewRecord)', () => {
     expect(evaluateNewRecord([rule1d], existing, cats, created, now)).toHaveLength(0)
   })
 
-  test('비일치 기록 추가 시: 이미 만족 중인 헤어볼 규칙은 경고 없음, 종류 무관만 경고', () => {
+  test('non-matching record: no alert for an already-met hairball rule, only for the any-type rule', () => {
     const anyRule: ThresholdRule = { id: 'r3', catId: 'c1', windowDays: 7, maxCount: 5, type: null, enabled: true }
     const hairballRule: ThresholdRule = { id: 'r2', catId: 'c1', windowDays: 7, maxCount: 2, type: 'hairball', enabled: true }
     const existing = [
@@ -156,7 +156,7 @@ describe('addRecord 경고 생성 시뮬레이션 (evaluateNewRecord)', () => {
     expect(newAlerts[0].count).toBe(5)
   })
 
-  test('일치 기록 추가 시: 영향받는 규칙 모두 경고', () => {
+  test('matching record: alerts for every affected rule', () => {
     const anyRule: ThresholdRule = { id: 'r3', catId: 'c1', windowDays: 7, maxCount: 5, type: null, enabled: true }
     const hairballRule: ThresholdRule = { id: 'r2', catId: 'c1', windowDays: 7, maxCount: 2, type: 'hairball', enabled: true }
     const existing = [

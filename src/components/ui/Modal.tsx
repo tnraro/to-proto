@@ -10,7 +10,6 @@ interface Props {
   closeOnBackdrop?: boolean
   drawer?: boolean
   contentClassName?: string
-  /** Accessible name for the dialog */
   ariaLabel?: string
   children: ReactNode
 }

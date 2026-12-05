@@ -17,8 +17,8 @@ async function openAtVersion(version: number, build: (db: IDBDatabase) => void):
   })
 }
 
-describe('IndexedDB 마이그레이션', () => {
-  test('신규 설치: 현재 버전의 전체 스키마가 생성된다', async () => {
+describe('IndexedDB migrations', () => {
+  test('fresh install: creates the full current-version schema', async () => {
     await resetDbForTests()
     expect(await dbGetAll('records')).toHaveLength(0)
     expect(await dbGet('draft', 'anything')).toBeUndefined()
@@ -28,7 +28,7 @@ describe('IndexedDB 마이그레이션', () => {
     expect(await dbGet('markerTypes', 'anything')).toBeUndefined()
   })
 
-  test('기존 설치(v1) → v2 업그레이드: 마이그레이션 실행 + 데이터 보존', async () => {
+  test('existing v1 install upgraded to v2: runs migrations and preserves data', async () => {
     await resetDbForTests()
 
     const oldDb = await openAtVersion(1, (d) => {

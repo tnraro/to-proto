@@ -15,41 +15,41 @@ function stubNavigator(manager: StubManager | null) {
 }
 
 describe('formatBytes', () => {
-  test('바이트는 그대로', () => {
+  test('keeps bytes as-is', () => {
     expect(formatBytes(512)).toBe('512 B')
   })
 
-  test('KB는 소수 1자리', () => {
+  test('formats KB with one decimal', () => {
     expect(formatBytes(8.4 * 1024)).toBe('8.4 KB')
   })
 
-  test('MB는 소수 1자리', () => {
+  test('formats MB with one decimal', () => {
     expect(formatBytes(1.25 * 1024 * 1024)).toBe('1.3 MB')
   })
 
-  test('GB 경계: 1 GB 미만은 MB, 이상은 GB', () => {
+  test('GB boundary: below 1 GB uses MB, at or above uses GB', () => {
     expect(formatBytes(1024 * 1024 * 1024 - 1)).toBe('1024.0 MB')
     expect(formatBytes(1024 * 1024 * 1024)).toBe('1.0 GB')
     expect(formatBytes(10 * 1024 * 1024 * 1024)).toBe('10.0 GB')
   })
 })
 
-describe('storage manager 헬퍼', () => {
-  test('미지원 환경은 null', async () => {
+describe('storage manager helpers', () => {
+  test('returns null in unsupported environments', async () => {
     stubNavigator(null)
     expect(await getStorageUsage()).toBeNull()
     expect(await isPersisted()).toBeNull()
     expect(await requestPersistence()).toBeNull()
   })
 
-  test('estimate 성공 시 usage/quota 반환', async () => {
+  test('returns usage/quota when estimate succeeds', async () => {
     stubNavigator({
       estimate: async () => ({ usage: 123456, quota: 52428800 }),
     })
     expect(await getStorageUsage()).toEqual({ usage: 123456, quota: 52428800 })
   })
 
-  test('persisted/persist 결과 전달', async () => {
+  test('forwards persisted/persist results', async () => {
     stubNavigator({
       persisted: async () => true,
       persist: async () => false,
@@ -58,7 +58,7 @@ describe('storage manager 헬퍼', () => {
     expect(await requestPersistence()).toBe(false)
   })
 
-  test('estimate 실패는 null', async () => {
+  test('returns null when estimate fails', async () => {
     stubNavigator({
       estimate: async () => {
         throw new Error('denied')

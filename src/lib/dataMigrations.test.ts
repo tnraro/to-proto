@@ -74,8 +74,8 @@ const renameDtToDate: DataMigration = {
   },
 }
 
-describe('데이터 마이그레이션', () => {
-  test('기존 설치: 데이터 변환 + 마커 기록', async () => {
+describe('data migrations', () => {
+  test('existing install: transforms data and records the marker', async () => {
     await resetDbForTests()
     await putLegacyRecord({ id: 'r1', dt: '2026-08-13T10:00:00.000Z' })
 
@@ -88,7 +88,7 @@ describe('데이터 마이그레이션', () => {
     db.close()
   })
 
-  test('이미 적용된 마이그레이션은 스킵됨', async () => {
+  test('skips migrations that are already applied', async () => {
     await resetDbForTests()
     await putLegacyRecord({ id: 'r1', dt: '2026-08-13T10:00:00.000Z' })
 
@@ -122,7 +122,7 @@ describe('데이터 마이그레이션', () => {
     db.close()
   })
 
-  test('실패 시 tx abort: 데이터와 마커 변경 없음, 재실행 가능', async () => {
+  test('aborts the tx on failure: no data or marker changes, can rerun', async () => {
     await resetDbForTests()
     await putLegacyRecord({ id: 'r1', dt: '2026-08-13T10:00:00.000Z' })
 
@@ -144,7 +144,7 @@ describe('데이터 마이그레이션', () => {
     db.close()
   })
 
-  test('신규 설치: 빈 스토어에 no-op 실행 후 마커 기록', async () => {
+  test('fresh install: no-op on empty stores, then records the marker', async () => {
     await resetDbForTests()
     const db = await openAtDbVersion()
 
@@ -155,7 +155,7 @@ describe('데이터 마이그레이션', () => {
     db.close()
   })
 
-  test('식사 시드: 신규 설치에서 기본 마커 타입 추가', async () => {
+  test('meal seed: adds the default marker type on a fresh install', async () => {
     await resetDbForTests()
     const db = await openAtDbVersion()
 
@@ -167,7 +167,7 @@ describe('데이터 마이그레이션', () => {
     db.close()
   })
 
-  test('식사 시드: 기존 설치에 타입이 없으면 추가', async () => {
+  test('meal seed: adds the type when missing from an existing install', async () => {
     await resetDbForTests()
     const oldDb = await openLegacyV2()
     oldDb.close()
@@ -180,7 +180,7 @@ describe('데이터 마이그레이션', () => {
     db.close()
   })
 
-  test('식사 시드: 다른 타입만 있으면 추가', async () => {
+  test('meal seed: adds the type when only other types exist', async () => {
     await resetDbForTests()
     const oldDb = await openLegacyV2()
     await putRaw(oldDb, 'markerTypes', { id: 't2', name: '건강 검진' })
@@ -197,7 +197,7 @@ describe('데이터 마이그레이션', () => {
     db.close()
   })
 
-  test('식사 시드: 동명 타입은 id 정규화 + 마커 cascade', async () => {
+  test('meal seed: normalizes same-name type ids and cascades markers', async () => {
     await resetDbForTests()
     const oldDb = await openLegacyV2()
     await putRaw(oldDb, 'markerTypes', { id: 'uuid-1', name: '식사' })
@@ -238,7 +238,7 @@ describe('데이터 마이그레이션', () => {
     db.close()
   })
 
-  test('식사 시드: 삭제 후 재실행해도 되살아나지 않음', async () => {
+  test('meal seed: does not resurrect a type after deletion', async () => {
     await resetDbForTests()
     const db = await openAtDbVersion()
     await runDataMigrations(db)

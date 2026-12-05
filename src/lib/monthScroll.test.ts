@@ -9,26 +9,26 @@ import {
 } from './monthScroll'
 
 const LAYOUT: MonthLayout = { headerH: 64, rowH: 52 }
-// 2026-02: 4행 (h=272), 2026-01: 5행 (h=324), 2026-03: 5행 (h=324)
+// 2026-02: 4 rows (h=272), 2026-01: 5 rows (h=324), 2026-03: 5 rows (h=324)
 const FEB = monthIndex(new Date(2026, 1, 1))
 const JAN = FEB - 1
 const MAR = FEB + 1
 const DEC = FEB - 2
 
-describe('begin / move (세션)', () => {
-  test('begin은 pressed 시작', () => {
+describe('begin / move (session)', () => {
+  test('begin starts in pressed', () => {
     const s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     expect(s.session).toBe('pressed')
   })
 
-  test('임계값 미만 이동은 pressed 유지, 위치 불변', () => {
+  test('movement below the threshold stays pressed and keeps position', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 108, 10, LAYOUT).state
     expect(s.session).toBe('pressed')
     expect(s.viewTop).toBe(0)
   })
 
-  test('임계값 도달 시 dragging 전환, 위치 안정(takeover)', () => {
+  test('reaching the threshold switches to dragging with a stable position (takeover)', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     const r = moveMonthScroll(s, 115, 10, LAYOUT)
     expect(r.state.session).toBe('dragging')
@@ -37,8 +37,8 @@ describe('begin / move (세션)', () => {
   })
 })
 
-describe('move (드래그 이동)', () => {
-  test('위로 드래그하면 viewTop 증가 (첫 10px는 takeover가 소비)', () => {
+describe('move (drag)', () => {
+  test('dragging up increases viewTop (the first 10px are consumed by takeover)', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 200, 0)
     s = moveMonthScroll(s, 185, 10, LAYOUT).state // takeover (15px)
     s = moveMonthScroll(s, 150, 20, LAYOUT).state
@@ -46,7 +46,7 @@ describe('move (드래그 이동)', () => {
     expect(s.viewTop).toBe(35)
   })
 
-  test('아래로 드래그하면 이전 달 앵커로 시프트 (연속성)', () => {
+  test('dragging down shifts to the previous month anchor (continuity)', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 120, 10, LAYOUT).state // takeover (+20)
     s = moveMonthScroll(s, 160, 20, LAYOUT).state // viewTop -40 → JAN
@@ -54,7 +54,7 @@ describe('move (드래그 이동)', () => {
     expect(s.viewTop).toBe(324 - 40)
   })
 
-  test('위로 드래그하면 다음 달 앵커로 시프트 (연속성)', () => {
+  test('dragging up shifts to the next month anchor (continuity)', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 300, 0)
     s = moveMonthScroll(s, 180, 20, LAYOUT).state // takeover
     s = moveMonthScroll(s, -100, 30, LAYOUT).state // viewTop 280 > 272
@@ -62,148 +62,148 @@ describe('move (드래그 이동)', () => {
     expect(s.viewTop).toBe(280 - 272)
   })
 
-  test('한 제스처로 여러 달 시프트 가능', () => {
+  test('a single gesture can shift several months', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 300, 0)
     s = moveMonthScroll(s, 180, 20, LAYOUT).state // takeover
-    s = moveMonthScroll(s, -420, 30, LAYOUT).state // viewTop 600 → 두 달
+    s = moveMonthScroll(s, -420, 30, LAYOUT).state // viewTop 600 → two months
     expect(s.anchorIdx).toBe(FEB + 2)
     expect(s.viewTop).toBe(600 - 272 - 324)
   })
 })
 
-describe('end (스냅 판정)', () => {
-  test('pressed 상태 해제는 change 0', () => {
+describe('end (snap decision)', () => {
+  test('releasing while pressed yields change 0', () => {
     const s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(0)
     expect(r.state.session).toBe('idle')
   })
 
-  test('절반(50%) 넘게 올리면 다음 달', () => {
+  test('moving more than half (50%) advances to the next month', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 85, 100, LAYOUT).state // takeover
-    s = moveMonthScroll(s, -115, 1000, LAYOUT).state // viewTop 200 > 136, 속도 0.22
+    s = moveMonthScroll(s, -115, 1000, LAYOUT).state // viewTop 200 > 136, velocity 0.22
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(1)
   })
 
-  test('경계를 막 넘고 멈추면 새 앵커 유지', () => {
+  test('stopping just past the boundary keeps the new anchor', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 115, 100, LAYOUT).state // takeover (+15)
-    s = moveMonthScroll(s, 415, 800, LAYOUT).state // viewTop -300 → JAN 24, 속도 0.39
+    s = moveMonthScroll(s, 415, 800, LAYOUT).state // viewTop -300 → JAN 24, velocity 0.39
     const r = endMonthScroll(s, LAYOUT)
     expect(s.anchorIdx).toBe(JAN)
     expect(r.change).toBe(0)
   })
 
-  test('경계를 살짝 넘고 멈추면 이전 위치로 복귀', () => {
+  test('stopping slightly past the boundary returns to the previous position', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 115, 100, LAYOUT).state // takeover (+15)
-    s = moveMonthScroll(s, 155, 400, LAYOUT).state // viewTop -40 → JAN 284, 속도 0.14
+    s = moveMonthScroll(s, 155, 400, LAYOUT).state // viewTop -40 → JAN 284, velocity 0.14
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(1)
   })
 
-  test('중간 위치면 원위치', () => {
+  test('an intermediate position snaps back', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 85, 100, LAYOUT).state // takeover
-    s = moveMonthScroll(s, 35, 400, LAYOUT).state // viewTop 50, 속도 0.16
+    s = moveMonthScroll(s, 35, 400, LAYOUT).state // viewTop 50, velocity 0.16
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(0)
   })
 
-  test('느린 드래그로 멀리 가도 비율로 판정', () => {
+  test('even a slow long drag is judged by ratio', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 110, 400, LAYOUT).state // takeover
-    s = moveMonthScroll(s, 250, 800, LAYOUT).state // viewTop 140, 속도 0.19
+    s = moveMonthScroll(s, 250, 800, LAYOUT).state // viewTop 140, velocity 0.19
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(1)
   })
 
-  test('빠른 위쪽 플릭은 거리와 무관하게 다음 달', () => {
+  test('a fast upward flick advances regardless of distance', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 200, 0)
     s = moveMonthScroll(s, 190, 20, LAYOUT).state // takeover
-    s = moveMonthScroll(s, 160, 30, LAYOUT).state // viewTop 30, 속도 -1.33
+    s = moveMonthScroll(s, 160, 30, LAYOUT).state // viewTop 30, velocity -1.33
     expect(s.viewTop).toBe(30)
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(1)
   })
 
-  test('빠른 아래쪽 플릭은 이전 달', () => {
+  test('a fast downward flick goes to the previous month', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 110, 20, LAYOUT).state // takeover
-    s = moveMonthScroll(s, 160, 30, LAYOUT).state // viewTop -50 → JAN 274, 속도 2
+    s = moveMonthScroll(s, 160, 30, LAYOUT).state // viewTop -50 → JAN 274, velocity 2
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(-1)
     expect(r.state.anchorIdx).toBe(JAN)
   })
 
-  test('경계를 넘은 아래 플릭은 중첩 없이 현재 앵커로 (1개월)', () => {
+  test('a downward flick past the boundary moves one month from the current anchor without stacking', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
-    s = moveMonthScroll(s, 130, 20, LAYOUT).state // takeover (+30 → JAN으로 시프트)
-    s = moveMonthScroll(s, 190, 30, LAYOUT).state // viewTop -60 → JAN 264, 속도 3
+    s = moveMonthScroll(s, 130, 20, LAYOUT).state // takeover (+30 → shifts to JAN)
+    s = moveMonthScroll(s, 190, 30, LAYOUT).state // viewTop -60 → JAN 264, velocity 3
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(-1)
     expect(r.state.anchorIdx).toBe(JAN)
   })
 
-  test('긴 위쪽 드래그 후 플릭도 중첩 없이 현재 앵커로', () => {
+  test('a flick after a long upward drag moves from the current anchor without stacking', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 300, 0)
     s = moveMonthScroll(s, 180, 20, LAYOUT).state // takeover
-    s = moveMonthScroll(s, -100, 30, LAYOUT).state // viewTop 280 → MAR, 속도 -13
+    s = moveMonthScroll(s, -100, 30, LAYOUT).state // viewTop 280 → MAR, velocity -13
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(1)
     expect(r.state.anchorIdx).toBe(MAR)
   })
 
-  test('아래 드래그 절반 미만 느린 릴리스는 원래 월로 복귀 (위치 규칙)', () => {
+  test('a slow release after dragging down less than half returns to the original month (position rule)', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 200, 0)
     s = moveMonthScroll(s, 230, 100, LAYOUT).state // takeover (+30)
-    s = moveMonthScroll(s, 300, 500, LAYOUT).state // viewTop -70 → JAN 254 (> 절반), 속도 0.2
+    s = moveMonthScroll(s, 300, 500, LAYOUT).state // viewTop -70 → JAN 254 (> half), velocity 0.2
     expect(s.anchorIdx).toBe(JAN)
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(1)
     expect(r.state.anchorIdx).toBe(FEB)
   })
 
-  test('아래 드래그 절반 초과 느린 릴리스는 이전 달로 이동', () => {
+  test('a slow release after dragging down more than half moves to the previous month', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 200, 0)
     s = moveMonthScroll(s, 230, 100, LAYOUT).state // takeover
-    s = moveMonthScroll(s, 400, 500, LAYOUT).state // viewTop -170 → JAN 154 (< 절반), 속도 0.4
+    s = moveMonthScroll(s, 400, 500, LAYOUT).state // viewTop -170 → JAN 154 (< half), velocity 0.4
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(0)
     expect(r.state.anchorIdx).toBe(JAN)
   })
 
-  test('역방향(아래) 드래그 후 순방향(위) 플릭: 목표는 시작 앵커 ± 1', () => {
+  test('upward flick after a downward drag: target is the start anchor ± 1', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 300, 0)
     s = moveMonthScroll(s, 420, 100, LAYOUT).state // takeover
-    s = moveMonthScroll(s, 1060, 400, LAYOUT).state // 느린 아래 드래그 640px → DEC 8
+    s = moveMonthScroll(s, 1060, 400, LAYOUT).state // slow downward drag of 640px → DEC 8
     expect(s.anchorIdx).toBe(DEC)
-    s = moveMonthScroll(s, 760, 430, LAYOUT).state // 빠른 위 플릭 → viewTop 308, 속도 -10
+    s = moveMonthScroll(s, 760, 430, LAYOUT).state // fast upward flick → viewTop 308, velocity -10
     expect(s.anchorIdx).toBe(DEC)
     const r = endMonthScroll(s, LAYOUT)
     expect(r.change).toBe(1)
-    expect(r.state.anchorIdx).toBe(MAR) // 릴리스 앵커(DEC)에서 3개월 앞
+    expect(r.state.anchorIdx).toBe(MAR) // three months ahead of the release anchor (DEC)
   })
 })
 
 describe('normalizeWheelDelta', () => {
-  test('px 모드는 그대로', () => {
+  test('keeps pixel mode as-is', () => {
     expect(normalizeWheelDelta(120, 0, 800)).toBe(120)
   })
 
-  test('라인 모드는 16배', () => {
+  test('multiplies line mode by 16', () => {
     expect(normalizeWheelDelta(3, 1, 800)).toBe(48)
   })
 
-  test('페이지 모드는 뷰포트 높이 배', () => {
+  test('page mode scales by viewport height', () => {
     expect(normalizeWheelDelta(2, 2, 800)).toBe(1600)
   })
 })
 
-describe('입력 핸드오프 (다른 세션에서 begin)', () => {
-  test('begin은 잔존 세션을 버리고 위치를 유지한 채 재시작', () => {
+describe('input handoff (begin from another session)', () => {
+  test('begin discards the residual session and restarts while keeping position', () => {
     let s = beginMonthScroll(createMonthScroll(FEB), 100, 0)
     s = moveMonthScroll(s, 130, 10, LAYOUT).state // dragging, viewTop 0
     s = beginMonthScroll(s, 500, 100)
@@ -214,8 +214,8 @@ describe('입력 핸드오프 (다른 세션에서 begin)', () => {
     expect(s.samples).toEqual([{ t: 100, y: 500 }])
   })
 
-  test('핸드오프 중간 위치(중단 트윈 등)에서도 위치 유지', () => {
-    let s = { ...createMonthScroll(FEB), viewTop: 120 } // 비정상 상태 (미드트윈)
+  test('preserves position even mid-handoff (e.g. interrupted tween)', () => {
+    let s = { ...createMonthScroll(FEB), viewTop: 120 } // abnormal state (mid-tween)
     s = beginMonthScroll(s, 400, 200)
     expect(s.session).toBe('pressed')
     expect(s.viewTop).toBe(120)

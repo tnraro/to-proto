@@ -13,7 +13,7 @@ Procedures for working on this project. What exists and how it behaves lives in 
 bun install          # install dependencies
 bun run dev          # start the Vite dev server
 bun run build        # tsc -b && vite build
-bun run lint         # oxlint
+bun oxlint --fix --format=agent   # lint (auto-fix + agent output)
 bun test src/lib     # unit tests (pure logic: filters, migrations, thresholds)
 bun run test:e2e     # build, start vite preview, run the Chromium E2E suite
 bun run icons        # regenerate public/ icons (scripts/gen-icons.mjs, sharp-based)
@@ -39,12 +39,12 @@ Failures write screenshots to `test-results/`. With `E2E_BROWSER_URL` the browse
 Run the full check before finishing any change:
 
 ```sh
-bunx tsc -b --noEmit && bunx oxlint src && bun test src/lib && bun run build
+bunx tsc -b --noEmit && bun oxlint --fix --format=agent && bun test src/lib && bun run build
 bun run test:e2e
 ```
 
 ## Rules
 
-- Changing the IndexedDB schema requires bumping `DB_VERSION` in `src/lib/db.ts` and adding a migration in `src/lib/migrations.ts`. Never edit already-shipped migration snapshots — add a new version instead.
+- Changing the IndexedDB schema requires adding a migration in `src/lib/migrations.ts`. Never edit already-shipped migration snapshots — add a new version instead.
 - Browser specs use the `.e2e.ts` suffix and go through `e2e/helpers/`: one fresh browser context per test, service workers blocked unless the spec opts in. Wait for rendered state, not fixed delays; assert visible text. Add `data-testid` only where roles and accessible names are ambiguous, and never add test-only branches to app code.
 - Follow AGENTS.md for comment and documentation policy.

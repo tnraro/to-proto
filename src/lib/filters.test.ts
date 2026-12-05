@@ -37,11 +37,11 @@ const records = [
 ]
 
 describe('filterRecords', () => {
-  test('빈 필터 = 전체 반환', () => {
+  test('empty filters return everything', () => {
     expect(filterRecords(records, EMPTY_FILTERS)).toHaveLength(5)
   })
 
-  test('사용자 예시: (A or B) AND (사료 or 거품) AND (2026년 이후)', () => {
+  test('user example: (A or B) AND (food or foam) AND (since 2026)', () => {
     const f: RecordFilters = {
       ...EMPTY_FILTERS,
       catIds: ['c1', 'c2'],
@@ -55,32 +55,32 @@ describe('filterRecords', () => {
     expect(result.map((r) => r.id)).toContain('2026-08-13T08:00:00-c2-food')
   })
 
-  test('고양이 복수 선택 OR', () => {
+  test('multiple cats selected use OR', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, catIds: ['c1', 'c2'] }
     expect(filterRecords(records, f)).toHaveLength(5)
   })
 
-  test('고양이 단일 선택', () => {
+  test('single cat selected', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, catIds: ['c1'] }
     expect(filterRecords(records, f)).toHaveLength(3)
   })
 
-  test('종류 복수 선택 OR (포함 매칭)', () => {
+  test('multiple types selected use OR (inclusion matching)', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, types: ['hairball', 'bloody'] }
     expect(filterRecords(records, f)).toHaveLength(2)
   })
 
-  test('이전: 기준일 미만 (해당일 제외)', () => {
+  test('before: earlier than the reference date (excludes the day)', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, dateMode: 'before', dateBefore: '2026-08-10' }
     expect(filterRecords(records, f)).toHaveLength(2) // 07-30, 12-31
   })
 
-  test('이후: 기준일 이상 (해당일 포함)', () => {
+  test('after: on or after the reference date (includes the day)', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, dateMode: 'after', dateAfter: '2026-08-10' }
     expect(filterRecords(records, f)).toHaveLength(3) // 08-10, 08-13 x2
   })
 
-  test('범위: 양끝 포함', () => {
+  test('range: includes both ends', () => {
     const f: RecordFilters = {
       ...EMPTY_FILTERS,
       dateMode: 'range',
@@ -90,19 +90,19 @@ describe('filterRecords', () => {
     expect(filterRecords(records, f)).toHaveLength(3)
   })
 
-  test('메모: 대소문자 무시 부분 문자열', () => {
+  test('memo: case-insensitive substring', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, memo: '털' }
     expect(filterRecords(records, f)).toHaveLength(1)
     expect(filterRecords(records, f)[0].memo).toBe('털뭉치')
   })
 
-  test('날짜는 로컬 기준 (timezone 무관): 로컬 08-13 23:30 기록은 이후(08-13)에 포함', () => {
+  test('dates use local time (timezone-independent): a local 08-13 23:30 record is included in after(08-13)', () => {
     const late = rec(new Date(2026, 7, 13, 23, 30).toISOString(), 'c1', ['food'])
     const f: RecordFilters = { ...EMPTY_FILTERS, dateMode: 'after', dateAfter: '2026-08-13' }
     expect(filterRecords([late], f)).toHaveLength(1)
   })
 
-  test('계열 간 AND: 메모 + 종류', () => {
+  test('AND across categories: memo + type', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, memo: '토', types: ['hairball'] }
     expect(filterRecords(records, f)).toHaveLength(0)
     const f2: RecordFilters = { ...EMPTY_FILTERS, memo: '토', types: ['food'] }
@@ -117,40 +117,40 @@ const markers = [
 ]
 
 describe('filterMarkers', () => {
-  test('빈 필터 = 전체 반환', () => {
+  test('empty filters return everything', () => {
     expect(filterMarkers(markers, EMPTY_FILTERS)).toHaveLength(3)
   })
 
-  test('고양이 선택: 연관 고양이가 있는 마커만 (빈 catIds는 제외)', () => {
+  test('cat selection: only markers linked to the cat (empty catIds excluded)', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, catIds: ['c1'] }
     const result = filterMarkers(markers, f)
     expect(result).toHaveLength(2)
     expect(result.every((m) => m.catIds.includes('c1'))).toBe(true)
   })
 
-  test('고양이 미선택: 모두 표시', () => {
+  test('no cat selected: shows all', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, catIds: [] }
     expect(filterMarkers(markers, f)).toHaveLength(3)
   })
 
-  test('types 필터는 무시', () => {
+  test('ignores the types filter', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, types: ['food'] }
     expect(filterMarkers(markers, f)).toHaveLength(3)
   })
 
-  test('날짜 필터 적용 (이후)', () => {
+  test('applies the date filter (after)', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, dateMode: 'after', dateAfter: '2026-08-10' }
     expect(filterMarkers(markers, f)).toHaveLength(2) // 08-13, 08-10
   })
 
-  test('메모: 대소문자 무시 부분 문자열 (없으면 통과)', () => {
+  test('memo: case-insensitive substring (passes when absent)', () => {
     const f: RecordFilters = { ...EMPTY_FILTERS, memo: '검진' }
     expect(filterMarkers(markers, f)).toHaveLength(1)
     const f2: RecordFilters = { ...EMPTY_FILTERS, memo: '없는단어' }
     expect(filterMarkers(markers, f2)).toHaveLength(0)
   })
 
-  test('고양이 + 날짜 조합', () => {
+  test('combines cat and date', () => {
     const f: RecordFilters = {
       ...EMPTY_FILTERS,
       catIds: ['c2'],
@@ -160,7 +160,7 @@ describe('filterMarkers', () => {
     expect(filterMarkers(markers, f)).toHaveLength(1)
   })
 
-  test('마커 종류 필터: 선택한 종류만 (빈 배열 = 전체)', () => {
+  test('marker type filter: only selected types (empty array = all)', () => {
     const t1 = marker('2026-08-13T11:00:00', ['c1'], '검진')
     const t2 = marker('2026-08-13T12:00:00', ['c1'], '사료 교체')
     t2.typeId = 't2'
@@ -169,7 +169,7 @@ describe('filterMarkers', () => {
     expect(filterMarkers([t1, t2], { ...EMPTY_FILTERS, markerTypeIds: [] })).toHaveLength(2)
   })
 
-  test('마커 종류 + 고양이 + 날짜 조합', () => {
+  test('combines marker type, cat, and date', () => {
     const f: RecordFilters = {
       ...EMPTY_FILTERS,
       markerTypeIds: ['t1'],

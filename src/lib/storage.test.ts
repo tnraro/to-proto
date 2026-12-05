@@ -80,7 +80,7 @@ async function seed(): Promise<{
 }
 
 describe('deleteCatAtomic', () => {
-  test('기록·사진·규칙·고양이 삭제, 마커는 catIds만 정리 (0이어도 유지)', async () => {
+  test('deletes records, photos, rules, and the cat; only trims marker catIds (kept even at 0)', async () => {
     const s = await seed()
     const result = await deleteCatAtomic(s.cat.id)
 
@@ -100,7 +100,7 @@ describe('deleteCatAtomic', () => {
     expect(byId.get(s.markerKept.id)?.catIds).toEqual([s.otherCat.id])
   })
 
-  test('다른 고양이의 데이터는 그대로', async () => {
+  test('leaves data for other cats untouched', async () => {
     const s = await seed()
     await deleteCatAtomic(s.cat.id)
     const records = await dbGetAll<VomitRecord>('records')
@@ -111,7 +111,7 @@ describe('deleteCatAtomic', () => {
 })
 
 describe('saveRecordWithPhotos / updateRecordWithPhotos', () => {
-  test('새 사진·기록·경고가 한 트랜잭션으로 커밋', async () => {
+  test('commits new photos, record, and alerts in one transaction', async () => {
     const photoId = uid()
     const record: VomitRecord = {
       id: uid(),
@@ -131,7 +131,7 @@ describe('saveRecordWithPhotos / updateRecordWithPhotos', () => {
     expect(await dbGet<VomitRecord>('records', record.id)).toEqual(record)
   })
 
-  test('수정 시 제거된 사진은 삭제되고 새 사진은 커밋', async () => {
+  test('on edit, removed photos are deleted and new photos are committed', async () => {
     const s = await seed()
     const newPhotoId = uid()
     const updated = { ...s.record, photos: [newPhotoId], memo: '수정' }
@@ -142,8 +142,8 @@ describe('saveRecordWithPhotos / updateRecordWithPhotos', () => {
   })
 })
 
-describe('dbTxn 롤백', () => {
-  test('fn이 던지면 트랜잭션 전체가 롤백', async () => {
+describe('dbTxn rollback', () => {
+  test('rolls back the whole transaction when fn throws', async () => {
     await dbPut('cats', { id: 'pre', name: '기존' })
     await expect(
       dbTxn(['cats', 'records'], 'readwrite', async (tx) => {
@@ -168,7 +168,7 @@ describe('dbTxn 롤백', () => {
 })
 
 describe('catExists / markerTypeExists', () => {
-  test('존재/부재 판별 (IDB 직접 조회)', async () => {
+  test('detects presence and absence (direct IDB lookup)', async () => {
     const s = await seed()
     expect(await catExists(s.cat.id)).toBe(true)
     expect(await catExists('없는-고양이')).toBe(false)
@@ -179,7 +179,7 @@ describe('catExists / markerTypeExists', () => {
 })
 
 describe('getPhotoCount', () => {
-  test('photos 스토어의 실제 개수 (SSoT)', async () => {
+  test('actual count in the photos store (SSoT)', async () => {
     await seed()
     expect(await getPhotoCount()).toBe(3)
     await dbPut('photos', { id: uid(), blob: blob(9) } satisfies PhotoEntry)
@@ -188,7 +188,7 @@ describe('getPhotoCount', () => {
 })
 
 describe('deleteRecordAtomic', () => {
-  test('기록과 사진을 함께 삭제', async () => {
+  test('deletes the record and photos together', async () => {
     const s = await seed()
     await deleteRecordAtomic(s.record.id, s.record.photos)
     expect(await dbGet('records', s.record.id)).toBeUndefined()
@@ -198,7 +198,7 @@ describe('deleteRecordAtomic', () => {
 })
 
 describe('putMediaPoster', () => {
-  test('원본을 유지한 채 poster만 추가', async () => {
+  test('adds only the poster, preserving the original', async () => {
     const original = new Blob(['video'], { type: 'video/mp4' })
     const poster = new Blob(['poster'], { type: 'image/jpeg' })
     await dbPut('photos', { id: 'video', blob: original })
@@ -211,7 +211,7 @@ describe('putMediaPoster', () => {
     expect(entry?.poster?.size).toBe(poster.size)
   })
 
-  test('기존 poster는 덮어쓰지 않음', async () => {
+  test('does not overwrite an existing poster', async () => {
     const first = new Blob(['first'], { type: 'image/jpeg' })
     const second = new Blob(['second'], { type: 'image/jpeg' })
     await dbPut('photos', { id: 'video', blob: new Blob(['video'], { type: 'video/mp4' }), poster: first })
@@ -220,7 +220,7 @@ describe('putMediaPoster', () => {
     expect((await getMediaEntry('video'))?.poster?.size).toBe(first.size)
   })
 
-  test('삭제된 영상은 다시 만들지 않음', async () => {
+  test('does not recreate a deleted video', async () => {
     expect(await putMediaPoster('deleted', new Blob(['poster'], { type: 'image/jpeg' }))).toBeUndefined()
     expect(await getMediaEntry('deleted')).toBeUndefined()
   })

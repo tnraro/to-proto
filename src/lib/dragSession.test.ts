@@ -24,12 +24,12 @@ function ctx(scrollTop: number, inside: boolean, sheetHeight = 400): DragContext
 }
 
 describe('dragSession', () => {
-  test('배제 요소에서 시작하면 idle 유지', () => {
+  test('stays idle when starting on an excluded element', () => {
     const s = beginDrag(createDragSession(), target({ excluded: true }), 10)
     expect(s.state).toBe('idle')
   })
 
-  test('아래로 10px 미만 이동은 pressed 유지, preventDefault 없음', () => {
+  test('movement under 10px down stays pressed without preventDefault', () => {
     let s = beginDrag(createDragSession(), target(), 100)
     const r = moveDrag(s, 108, ctx(0, true))
     s = r.session
@@ -37,20 +37,20 @@ describe('dragSession', () => {
     expect(r.preventDefault).toBe(false)
   })
 
-  test('최상단에서 10px 이상 아래로 이동 시 dragging 전환 (takeover)', () => {
+  test('switches to dragging after 10px down at the top (takeover)', () => {
     let s = beginDrag(createDragSession(), target({ inside: true }), 100)
     s = moveDrag(s, 110, ctx(0, true)).session
     expect(s.state).toBe('dragging')
     expect(s.dragY).toBe(0)
   })
 
-  test('takeover 시 preventDefault true', () => {
+  test('takeover sets preventDefault', () => {
     const s = beginDrag(createDragSession(), target(), 100)
     const r = moveDrag(s, 110, ctx(0, true))
     expect(r.preventDefault).toBe(true)
   })
 
-  test('위로 이동하면 pull 리셋, 이후 하강은 재누적', () => {
+  test('moving up resets pull and later downward movement accumulates again', () => {
     let s = beginDrag(createDragSession(), target(), 100)
     s = moveDrag(s, 96, ctx(0, true)).session // up → pull 0
     s = moveDrag(s, 92, ctx(0, true)).session // up → pull 0
@@ -61,27 +61,27 @@ describe('dragSession', () => {
     expect(s.state).toBe('dragging')
   })
 
-  test('스크롤된 콘텐츠(최상단 아님)에서는 아래로 이동해도 takeover 없음', () => {
+  test('no takeover when moving down in scrolled content (not at the top)', () => {
     let s = beginDrag(createDragSession(), target({ inside: true }), 100)
     s = moveDrag(s, 120, ctx(200, true)).session
     expect(s.state).toBe('pressed')
   })
 
-  test('chain-pull: 스크롤이 최상단에 도달한 후 추가 하강으로 takeover', () => {
+  test('chain-pull: take over after scrolling reaches the top and movement continues down', () => {
     let s = beginDrag(createDragSession(), target({ inside: true }), 100)
-    // 스크롤업 구간 (scrollTop 200 → 0) — takeover 없음
+    // scroll-up phase (scrollTop 200 → 0) — no takeover
     s = moveDrag(s, 90, ctx(200, true)).session
     s = moveDrag(s, 40, ctx(120, true)).session
     s = moveDrag(s, 10, ctx(40, true)).session
     expect(s.state).toBe('pressed')
-    // 최상단 도달 후 하강 — 10px 누적되면 takeover
+    // after reaching the top, move down — takeover once 10px accumulate
     s = moveDrag(s, 14, ctx(0, true)).session
     s = moveDrag(s, 20, ctx(0, true)).session
     expect(s.state).toBe('dragging')
     expect(s.dragY).toBe(0)
   })
 
-  test('dragging 중 이동은 dragY가 손가락을 따라감', () => {
+  test('dragY follows the finger while dragging', () => {
     let s = beginDrag(createDragSession(), target(), 100)
     s = moveDrag(s, 110, ctx(0, true)).session // takeover, origin 110
     const r = moveDrag(s, 150, ctx(0, true))
@@ -90,14 +90,14 @@ describe('dragSession', () => {
     expect(r.preventDefault).toBe(true)
   })
 
-  test('dragging 중 위로 이동해도 0 아래로 내려가지 않음', () => {
+  test('dragY never goes below 0 while dragging upward', () => {
     let s = beginDrag(createDragSession(), target(), 100)
     s = moveDrag(s, 120, ctx(0, true)).session
     s = moveDrag(s, 90, ctx(0, true)).session
     expect(s.dragY).toBe(0)
   })
 
-  test('25% 초과 드래그 후 해제 시 close', () => {
+  test('releasing after dragging more than 25% closes', () => {
     let s = beginDrag(createDragSession(), target(), 100)
     s = moveDrag(s, 110, ctx(0, true)).session // origin 110
     s = moveDrag(s, 220, ctx(0, true)).session // 110px > 400*0.25
@@ -106,7 +106,7 @@ describe('dragSession', () => {
     expect(r.session.state).toBe('idle')
   })
 
-  test('25% 미만 드래그 후 해제 시 close 아님 + 상태 리셋', () => {
+  test('releasing under 25% does not close and resets state', () => {
     let s = beginDrag(createDragSession(), target(), 100)
     s = moveDrag(s, 110, ctx(0, true)).session
     s = moveDrag(s, 140, ctx(0, true)).session // 30px < 100
@@ -115,19 +115,19 @@ describe('dragSession', () => {
     expect(r.session.state).toBe('idle')
   })
 
-  test('pressed 상태에서 해제하면 close 아님', () => {
+  test('releasing while pressed does not close', () => {
     const s = beginDrag(createDragSession(), target(), 100)
     const r = endDrag(s, ctx(0, true))
     expect(r.close).toBe(false)
   })
 
-  test('스크롤 컨테이너 밖(헤더)에서 시작하면 scrollTop과 무관하게 takeover', () => {
+  test('starting outside the scroll container (header) takes over regardless of scrollTop', () => {
     let s = beginDrag(createDragSession(), target({ inside: false }), 100)
     s = moveDrag(s, 120, ctx(500, false)).session
     expect(s.state).toBe('dragging')
   })
 
-  test('컨테이너가 없으면 항상 최상단 취급', () => {
+  test('treats a missing container as the top', () => {
     let s = beginDrag(createDragSession(), target(), 100)
     s = moveDrag(s, 115, { container: null, sheetHeight: 400 }).session
     expect(s.state).toBe('dragging')

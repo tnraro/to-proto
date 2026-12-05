@@ -78,7 +78,6 @@ export function sortByDatetimeDesc<T extends TimeSeriesItem>(items: T[]): T[] {
   return [...items].sort((a, b) => b.datetime.localeCompare(a.datetime))
 }
 
-/** Groups time-based data by local day key (YYYY-MM-DD) */
 export function groupByDay<T extends TimeSeriesItem>(items: T[]): Map<string, T[]> {
   const map = new Map<string, T[]>()
   for (const item of items) {

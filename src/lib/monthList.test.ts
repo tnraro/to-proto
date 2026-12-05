@@ -4,7 +4,7 @@ import { blockOffset, blockWindow, monthFromIndex, monthHeight, monthIndex, rows
 const LAYOUT: MonthLayout = { headerH: 64, rowH: 52 }
 
 describe('monthIndex / monthFromIndex', () => {
-  test('왕복', () => {
+  test('round-trips', () => {
     for (const d of [new Date(2026, 7, 15), new Date(1999, 11, 1), new Date(2050, 0, 1)]) {
       const idx = monthIndex(d)
       const back = monthFromIndex(idx)
@@ -13,38 +13,38 @@ describe('monthIndex / monthFromIndex', () => {
     }
   })
 
-  test('REF_YEAR 이전 월은 음수 인덱스', () => {
+  test('months before REF_YEAR get negative indices', () => {
     expect(monthIndex(new Date(1999, 11, 1))).toBe(-1)
     expect(monthIndex(new Date(1999, 0, 1))).toBe(-12)
   })
 
-  test('음수 인덱스 왕복', () => {
+  test('round-trips negative indices', () => {
     expect(monthFromIndex(-1).getMonth()).toBe(11)
     expect(monthFromIndex(-1).getFullYear()).toBe(1999)
   })
 })
 
 describe('rowsInMonth', () => {
-  test('2026-08 (토요일 시작, 31일) → 6행', () => {
+  test('2026-08 (starts Saturday, 31 days) → 6 rows', () => {
     expect(rowsInMonth(monthIndex(new Date(2026, 7, 1)))).toBe(6)
   })
 
-  test('2026-02 (일요일 시작, 28일) → 4행', () => {
+  test('2026-02 (starts Sunday, 28 days) → 4 rows', () => {
     expect(rowsInMonth(monthIndex(new Date(2026, 1, 1)))).toBe(4)
   })
 
-  test('2024-02 (목요일 시작, 29일) → 5행', () => {
+  test('2024-02 (starts Thursday, 29 days) → 5 rows', () => {
     expect(rowsInMonth(monthIndex(new Date(2024, 1, 1)))).toBe(5)
   })
 })
 
 describe('monthHeight', () => {
-  test('높이 = 헤더 + 행 수 × 행 높이', () => {
-    const idx = monthIndex(new Date(2026, 7, 1)) // 6행
+  test('height = header + rows × row height', () => {
+    const idx = monthIndex(new Date(2026, 7, 1)) // 6 rows
     expect(monthHeight(idx, LAYOUT)).toBe(64 + 6 * 52)
   })
 
-  test('4행 월이 최소 높이', () => {
+  test('a four-row month has the minimum height', () => {
     const idx = monthIndex(new Date(2026, 1, 1))
     expect(monthHeight(idx, LAYOUT)).toBe(64 + 4 * 52)
   })
@@ -54,13 +54,13 @@ describe('blockWindow', () => {
   const FEB = monthIndex(new Date(2026, 1, 1))
   const JAN = FEB - 1
 
-  test('앵커 블록이 로컬 top 0 (머신 좌표계 일치)', () => {
+  test('anchor block starts at local top 0 (matches machine coordinates)', () => {
     const blocks = blockWindow(FEB, 0, 300, LAYOUT)
     expect(blocks[0].idx).toBe(FEB)
     expect(blocks[0].top).toBe(0)
   })
 
-  test('뷰포트 [viewTop, viewTop+vh] 항상 커버', () => {
+  test('always covers the viewport [viewTop, viewTop+vh]', () => {
     const vh = 300
     for (const viewTop of [0, 100, 271, 272]) {
       const blocks = blockWindow(FEB, viewTop, vh, LAYOUT)
@@ -70,14 +70,14 @@ describe('blockWindow', () => {
     }
   })
 
-  test('음수 viewTop (스냅 트윈)은 위쪽 블록을 포함', () => {
+  test('negative viewTop (snap tween) includes the preceding block', () => {
     const blocks = blockWindow(FEB, -50, 300, LAYOUT)
     expect(blocks[0].idx).toBe(JAN)
     expect(blocks[0].top).toBeLessThanOrEqual(-50)
     expect(blocks.find((b) => b.idx === FEB)?.top).toBe(0)
   })
 
-  test('블록은 인덱스와 위치가 연속', () => {
+  test('blocks are contiguous in index and position', () => {
     const blocks = blockWindow(FEB, 100, 300, LAYOUT)
     for (let i = 1; i < blocks.length; i++) {
       expect(blocks[i].idx).toBe(blocks[i - 1].idx + 1)
@@ -85,7 +85,7 @@ describe('blockWindow', () => {
     }
   })
 
-  test('vh가 0이어도 최소 1개 블록', () => {
+  test('returns at least one block when vh is 0', () => {
     expect(blockWindow(FEB, 0, 0, LAYOUT).length).toBeGreaterThan(0)
   })
 })
@@ -95,19 +95,19 @@ describe('blockOffset', () => {
   const JAN = FEB - 1
   const MAR = FEB + 1
 
-  test('같은 앵커는 0', () => {
+  test('the same anchor yields 0', () => {
     expect(blockOffset(FEB, FEB, LAYOUT)).toBe(0)
   })
 
-  test('다음 달은 앵커 높이', () => {
+  test('the next month offsets by the anchor height', () => {
     expect(blockOffset(FEB, MAR, LAYOUT)).toBe(monthHeight(FEB, LAYOUT))
   })
 
-  test('이전 달은 음수 높이', () => {
+  test('the previous month offsets by the negative height', () => {
     expect(blockOffset(FEB, JAN, LAYOUT)).toBe(-monthHeight(JAN, LAYOUT))
   })
 
-  test('여러 달 누적 (양방향 대칭)', () => {
+  test('accumulates across months (symmetric both ways)', () => {
     const two = monthHeight(FEB, LAYOUT) + monthHeight(MAR, LAYOUT)
     expect(blockOffset(FEB, MAR + 1, LAYOUT)).toBe(two)
     expect(blockOffset(MAR + 1, FEB, LAYOUT)).toBe(-two)
