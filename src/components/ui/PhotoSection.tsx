@@ -40,9 +40,9 @@ export function PhotoSection({ items, onChange }: Props) {
         return changed ? next : prev
       })
     })
-      .then((blob) => {
+      .then(({ blob, poster }) => {
         activeVideos.current.delete(item.key)
-        updateItem(item.key, { blob, status: 'ready', progress: 1, error: undefined })
+        updateItem(item.key, { blob, poster, status: 'ready', progress: 1, error: undefined })
       })
       .catch((error: unknown) => {
         activeVideos.current.delete(item.key)
@@ -112,7 +112,7 @@ export function PhotoSection({ items, onChange }: Props) {
               dragKey === p.key ? 'opacity-70 ring-2 ring-primary' : ''
             }`}
           >
-            <PhotoPreview blob={p.blob} onRemove={() => removePhoto(p.key)} />
+            <PhotoPreview blob={p.blob} poster={p.poster} onRemove={() => removePhoto(p.key)} />
             {p.status === 'processing' && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-black/60 text-xs font-medium text-white">
                 변환 {Math.round((p.progress ?? 0) * 100)}%

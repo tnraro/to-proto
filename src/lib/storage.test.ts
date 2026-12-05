@@ -5,8 +5,10 @@ import {
   catExists,
   deleteCatAtomic,
   deleteRecordAtomic,
+  getMediaEntry,
   getPhotoCount,
   markerTypeExists,
+  putMediaPoster,
   saveRecordWithPhotos,
   updateRecordWithPhotos,
   uid,
@@ -121,8 +123,11 @@ describe('saveRecordWithPhotos / updateRecordWithPhotos', () => {
       createdAt: '2026-08-02T09:00:00.000Z',
       updatedAt: '2026-08-02T09:00:00.000Z',
     }
-    await saveRecordWithPhotos(record, [{ id: photoId, blob: blob(4) }], [])
+    const poster = new Blob(['poster'], { type: 'image/jpeg' })
+    await saveRecordWithPhotos(record, [{ id: photoId, blob: blob(4), poster }], [])
     expect((await dbGet<{ blob: Blob }>('photos', photoId))?.blob.size).toBe(1)
+    expect((await getMediaEntry(photoId))?.poster?.type).toBe('image/jpeg')
+    expect((await getMediaEntry(photoId))?.poster?.size).toBe(poster.size)
     expect(await dbGet<VomitRecord>('records', record.id)).toEqual(record)
   })
 
@@ -189,6 +194,35 @@ describe('deleteRecordAtomic', () => {
     expect(await dbGet('records', s.record.id)).toBeUndefined()
     expect(await dbGet('photos', s.recordPhotoId)).toBeUndefined()
     expect(await dbGet('photos', s.markerPhotoId)).toBeDefined()
+  })
+})
+
+describe('putMediaPoster', () => {
+  test('원본을 유지한 채 poster만 추가', async () => {
+    const original = new Blob(['video'], { type: 'video/mp4' })
+    const poster = new Blob(['poster'], { type: 'image/jpeg' })
+    await dbPut('photos', { id: 'video', blob: original })
+
+    expect((await putMediaPoster('video', poster))?.size).toBe(poster.size)
+    const entry = await getMediaEntry('video')
+    expect(entry?.blob.type).toBe(original.type)
+    expect(entry?.blob.size).toBe(original.size)
+    expect(entry?.poster?.type).toBe(poster.type)
+    expect(entry?.poster?.size).toBe(poster.size)
+  })
+
+  test('기존 poster는 덮어쓰지 않음', async () => {
+    const first = new Blob(['first'], { type: 'image/jpeg' })
+    const second = new Blob(['second'], { type: 'image/jpeg' })
+    await dbPut('photos', { id: 'video', blob: new Blob(['video'], { type: 'video/mp4' }), poster: first })
+
+    expect((await putMediaPoster('video', second))?.size).toBe(first.size)
+    expect((await getMediaEntry('video'))?.poster?.size).toBe(first.size)
+  })
+
+  test('삭제된 영상은 다시 만들지 않음', async () => {
+    expect(await putMediaPoster('deleted', new Blob(['poster'], { type: 'image/jpeg' }))).toBeUndefined()
+    expect(await getMediaEntry('deleted')).toBeUndefined()
   })
 })
 

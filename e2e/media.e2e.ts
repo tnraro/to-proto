@@ -49,7 +49,7 @@ test('media gallery filters record and marker attachments and opens the viewer',
 
     await clickText(page, '영상', 'button', '[aria-label="파일 종류 필터"]')
     await waitForMediaCount(page, 1)
-    expect(await count(page, `${testId('media-grid')} video`)).toBe(1)
+    expect(await count(page, `${testId('media-grid')} img[alt="기록 영상 썸네일"]`)).toBe(1)
 
     await clickText(page, '사진', 'button', '[aria-label="파일 종류 필터"]')
     await waitForMediaCount(page, 3)

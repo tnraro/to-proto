@@ -7,7 +7,7 @@ import { loadPhotoItems, type PhotoItem } from '../lib/photos'
 export interface ResolvedFormDraft extends BaseDraft {
   datetime: string
   memo: string
-  newPhotos: { id: string; blob: Blob }[]
+  newPhotos: { id: string; blob: Blob; poster?: Blob }[]
   removedPhotos: string[]
 }
 
@@ -49,7 +49,7 @@ export function useFormOpener<TEntity extends { id: string }, TValues, TDraft ex
       setState({
         context,
         values: values(target, draft, new Date()),
-        photoItems: [...photoItems, ...(draft?.newPhotos ?? []).map((p) => ({ key: uid(), blob: p.blob }))],
+        photoItems: [...photoItems, ...(draft?.newPhotos ?? []).map((p) => ({ key: uid(), blob: p.blob, poster: p.poster }))],
         originalPhotoIds,
       })
     },

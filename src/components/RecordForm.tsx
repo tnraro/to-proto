@@ -53,7 +53,7 @@ export function RecordForm({ cats, initial, onSubmit, onClose, onAddCat, refresh
       memo,
       newPhotos: photoItems
         .filter((p) => !p.id && (!p.status || p.status === 'ready'))
-        .map((p, i) => ({ id: `d${i}`, blob: p.blob })),
+        .map((p, i) => ({ id: `d${i}`, blob: p.blob, poster: p.poster })),
       removedPhotos: initial.originalPhotoIds.filter((id) => !photoItems.some((p) => p.id === id)),
     }),
   )
@@ -91,7 +91,7 @@ export function RecordForm({ cats, initial, onSubmit, onClose, onAddCat, refresh
         catId,
         types,
         memo: memo.trim(),
-        photos: photoItems.length > 0 ? photoItems.map((p) => (p.id ?? p.blob)) : undefined,
+        photos: photoItems.length > 0 ? photoItems.map((p) => p.id ?? { blob: p.blob, poster: p.poster }) : undefined,
       })
       discard()
     } catch {

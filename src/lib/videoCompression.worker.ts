@@ -11,9 +11,16 @@ import {
 } from 'mediabunny'
 import { registerAacEncoder } from '@mediabunny/aac-encoder'
 import { fitVideoWithin } from './media'
+import { createVideoPoster } from './videoPoster'
 
 interface CompressRequest {
   type: 'compress'
+  id: string
+  blob: Blob
+}
+
+interface PosterRequest {
+  type: 'poster'
   id: string
   blob: Blob
 }
@@ -23,11 +30,11 @@ interface CancelRequest {
   id: string
 }
 
-type WorkerRequest = CompressRequest | CancelRequest
+type WorkerRequest = CompressRequest | PosterRequest | CancelRequest
 
 type WorkerResponse =
   | { type: 'progress'; id: string; progress: number }
-  | { type: 'done'; id: string; blob: Blob }
+  | { type: 'done'; id: string; blob?: Blob; poster: Blob }
   | { type: 'error'; id: string; name: string; message: string }
 
 const scope = self as unknown as { postMessage: (message: WorkerResponse) => void }
@@ -40,6 +47,10 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   if (message.type === 'cancel') {
     cancelled.add(message.id)
     if (current?.id === message.id) void current.conversion?.cancel()
+    return
+  }
+  if (message.type === 'poster') {
+    void generatePoster(message)
     return
   }
   void compress(message)
@@ -101,7 +112,9 @@ async function compress(request: CompressRequest): Promise<void> {
     if (!videoTrack || !(await videoTrack.canDecode())) {
       throw new Error('변환된 영상을 재생할 수 없습니다.')
     }
-    scope.postMessage({ type: 'done', id: request.id, blob: converted })
+    const poster = await createVideoPoster(outputInput)
+    if (cancelled.has(request.id)) throw abortError()
+    scope.postMessage({ type: 'done', id: request.id, blob: converted, poster })
   } catch (error) {
     if (!cancelled.has(request.id)) console.error('Video conversion failed', error instanceof Error ? error.stack : error)
     const cancelledError = cancelled.has(request.id) || (error instanceof Error && error.name === 'AbortError')
@@ -121,6 +134,34 @@ async function compress(request: CompressRequest): Promise<void> {
     cancelled.delete(request.id)
     input?.dispose()
     outputInput?.dispose()
+  }
+}
+
+async function generatePoster(request: PosterRequest): Promise<void> {
+  current = { id: request.id, conversion: null }
+  let input: Input | null = null
+  try {
+    if (cancelled.has(request.id)) throw abortError()
+    input = new Input({ source: new BlobSource(request.blob), formats: ALL_FORMATS })
+    const poster = await createVideoPoster(input)
+    if (cancelled.has(request.id)) throw abortError()
+    scope.postMessage({ type: 'done', id: request.id, poster })
+  } catch (error) {
+    const cancelledError = cancelled.has(request.id) || (error instanceof Error && error.name === 'AbortError')
+    scope.postMessage({
+      type: 'error',
+      id: request.id,
+      name: cancelledError ? 'AbortError' : error instanceof Error ? error.name : 'Error',
+      message: cancelledError
+        ? '대표 프레임 생성을 취소했습니다.'
+        : error instanceof Error
+          ? error.message
+          : '대표 프레임을 생성할 수 없습니다.',
+    })
+  } finally {
+    current = null
+    cancelled.delete(request.id)
+    input?.dispose()
   }
 }
 

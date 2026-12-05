@@ -1,8 +1,9 @@
 import { getMediaKind } from '../lib/media'
 import { useObjectUrl } from '../lib/useObjectUrl'
 
-export function PhotoPreview({ blob, onRemove }: { blob: Blob; onRemove: () => void }) {
+export function PhotoPreview({ blob, poster, onRemove }: { blob: Blob; poster?: Blob; onRemove: () => void }) {
   const src = useObjectUrl(blob)
+  const posterSrc = useObjectUrl(poster)
   const kind = getMediaKind(blob)
   return (
     <div className="relative h-20 w-20">
@@ -10,6 +11,7 @@ export function PhotoPreview({ blob, onRemove }: { blob: Blob; onRemove: () => v
       {src && kind === 'video' && (
         <video
           src={src}
+          poster={posterSrc}
           aria-label="영상 미리보기"
           muted
           playsInline

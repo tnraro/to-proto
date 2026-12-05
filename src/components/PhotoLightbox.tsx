@@ -116,6 +116,7 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose, details }: Prop
           <video
             key={photoIds[index % count]}
             src={media.url}
+            poster={media.posterUrl}
             aria-label="기록 영상 재생"
             controls
             playsInline

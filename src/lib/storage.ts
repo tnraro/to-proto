@@ -123,9 +123,29 @@ export async function delMarkerType(id: string): Promise<void> {
   await dbDel('markerTypes', id)
 }
 
+export async function getMediaEntry(id: string): Promise<PhotoEntry | undefined> {
+  return dbGet<PhotoEntry>('photos', id)
+}
+
 export async function getPhoto(id: string): Promise<Blob | undefined> {
-  const entry = await dbGet<PhotoEntry>('photos', id)
+  const entry = await getMediaEntry(id)
   return entry?.blob
+}
+
+export async function putMediaPoster(id: string, poster: Blob): Promise<Blob | undefined> {
+  let stored: Blob | undefined
+  await dbTxn(['photos'], 'readwrite', async (tx) => {
+    const store = tx.objectStore('photos')
+    const entry = await request<PhotoEntry | undefined>(store.get(id))
+    if (!entry) return
+    if (entry.poster) {
+      stored = entry.poster
+      return
+    }
+    store.put({ ...entry, poster })
+    stored = poster
+  })
+  return stored
 }
 
 /** Media bodies live in the photos store — its count is the source of truth */
@@ -152,7 +172,7 @@ export async function saveRecordWithPhotos(
 ): Promise<void> {
   await dbTxn(['photos', 'records', 'alertLog'], 'readwrite', async (tx) => {
     const photos = tx.objectStore('photos')
-    for (const p of newPhotos) photos.put({ id: p.id, blob: p.blob })
+    for (const p of newPhotos) photos.put(p)
     tx.objectStore('records').put(record)
     for (const a of alerts) tx.objectStore('alertLog').put(a)
   })
@@ -165,7 +185,7 @@ export async function updateRecordWithPhotos(
 ): Promise<void> {
   await dbTxn(['photos', 'records'], 'readwrite', (tx) => {
     const photos = tx.objectStore('photos')
-    for (const p of newPhotos) photos.put({ id: p.id, blob: p.blob })
+    for (const p of newPhotos) photos.put(p)
     tx.objectStore('records').put(record)
     for (const id of removedPhotoIds) photos.delete(id)
   })
@@ -174,7 +194,7 @@ export async function updateRecordWithPhotos(
 export async function saveMarkerWithPhotos(marker: Marker, newPhotos: PhotoEntry[]): Promise<void> {
   await dbTxn(['photos', 'markers'], 'readwrite', (tx) => {
     const photos = tx.objectStore('photos')
-    for (const p of newPhotos) photos.put({ id: p.id, blob: p.blob })
+    for (const p of newPhotos) photos.put(p)
     tx.objectStore('markers').put(marker)
   })
 }
@@ -186,7 +206,7 @@ export async function updateMarkerWithPhotos(
 ): Promise<void> {
   await dbTxn(['photos', 'markers'], 'readwrite', (tx) => {
     const photos = tx.objectStore('photos')
-    for (const p of newPhotos) photos.put({ id: p.id, blob: p.blob })
+    for (const p of newPhotos) photos.put(p)
     tx.objectStore('markers').put(marker)
     for (const id of removedPhotoIds) photos.delete(id)
   })

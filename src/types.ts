@@ -18,6 +18,12 @@ export interface Cat {
 export interface PhotoEntry {
   id: string
   blob: Blob
+  poster?: Blob
+}
+
+export interface NewMediaInput {
+  blob: Blob
+  poster?: Blob
 }
 
 export interface VomitRecord {
@@ -81,9 +87,9 @@ export interface Marker {
   updatedAt: string
 }
 
-/** Marker input. photos in final order: existing = id, new = blob */
+/** Marker input. photos in final order: existing = id, new = media input */
 export type MarkerInput = Omit<Marker, 'id' | 'createdAt' | 'updatedAt' | 'photos'> & {
-  photos?: Array<string | Blob>
+  photos?: Array<string | NewMediaInput>
 }
 
 /** Common draft base — form drafts inherit it and use id as the form key */
@@ -100,7 +106,7 @@ export interface RecordDraft extends BaseDraft {
   catId: string
   types: VomitType[]
   memo: string
-  newPhotos: { id: string; blob: Blob }[]
+  newPhotos: PhotoEntry[]
   removedPhotos: string[]
 }
 
@@ -111,13 +117,13 @@ export interface MarkerDraft extends BaseDraft {
   typeId: string
   catIds: string[]
   memo: string
-  newPhotos: { id: string; blob: Blob }[]
+  newPhotos: PhotoEntry[]
   removedPhotos: string[]
 }
 
-/** Record form input. photos in final order: existing = id, new = blob (drag order) */
+/** Record form input. photos in final order: existing = id, new = media input (drag order) */
 export type RecordInput = Omit<VomitRecord, 'id' | 'createdAt' | 'updatedAt' | 'photos'> & {
-  photos?: Array<string | Blob>
+  photos?: Array<string | NewMediaInput>
 }
 
 export interface TypeMeta {

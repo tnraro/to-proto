@@ -5,6 +5,7 @@ import type {
   Marker,
   MarkerInput,
   MarkerType,
+  NewMediaInput,
   PhotoEntry,
   RecordInput,
   ThresholdRule,
@@ -156,7 +157,7 @@ export function useStore(): Store {
   }, [])
 
   /** Resizes images and stashes prepared media (deduped by blob identity), keeping existing ids in order */
-  async function resolvePhotoIds(photos: Array<string | Blob>): Promise<{ ids: string[]; newPhotos: PhotoEntry[] }> {
+  async function resolvePhotoIds(photos: Array<string | NewMediaInput>): Promise<{ ids: string[]; newPhotos: PhotoEntry[] }> {
     const ids: string[] = []
     const newPhotos: PhotoEntry[] = []
     const seen = new Map<Blob, string>()
@@ -165,13 +166,17 @@ export function useStore(): Store {
         ids.push(p)
         continue
       }
-      let id = seen.get(p)
+      let id = seen.get(p.blob)
       if (!id) {
-        const kind = getMediaKind(p)
+        const kind = getMediaKind(p.blob)
         if (!kind) throw new Error('사진 또는 영상만 저장할 수 있습니다.')
         id = uid()
-        seen.set(p, id)
-        newPhotos.push({ id, blob: kind === 'image' ? await resizeImage(p) : p })
+        seen.set(p.blob, id)
+        newPhotos.push({
+          id,
+          blob: kind === 'image' ? await resizeImage(p.blob) : p.blob,
+          ...(p.poster ? { poster: p.poster } : {}),
+        })
       }
       ids.push(id)
     }
