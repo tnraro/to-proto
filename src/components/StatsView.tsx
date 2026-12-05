@@ -3,6 +3,7 @@ import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis
 import type { VomitRecord, VomitType } from '../types'
 import { VOMIT_TYPES, VOMIT_TYPE_KEYS } from '../types'
 import { toDateKey, DAY_MS } from '../lib/dates'
+import { useNow } from '../hooks/useNow'
 import { Card } from './ui/Card'
 
 const PERIODS = [
@@ -19,12 +20,13 @@ interface Props {
 export function StatsView({ records }: Props) {
   const [periodDays, setPeriodDays] = useState(30)
   const [hoverType, setHoverType] = useState<VomitType | null>(null)
+  const nowMs = useNow()
 
   const filtered = useMemo(() => {
     if (periodDays === Infinity) return records
-    const cutoff = Date.now() - periodDays * DAY_MS
+    const cutoff = nowMs - periodDays * DAY_MS
     return records.filter((r) => new Date(r.datetime).getTime() >= cutoff)
-  }, [records, periodDays])
+  }, [records, periodDays, nowMs])
 
   const total = filtered.length
 
@@ -40,7 +42,7 @@ export function StatsView({ records }: Props) {
     if (periodDays === Infinity) return []
     const days: string[] = []
     for (let i = periodDays - 1; i >= 0; i--) {
-      days.push(toDateKey(new Date(Date.now() - i * DAY_MS)))
+      days.push(toDateKey(new Date(nowMs - i * DAY_MS)))
     }
     const index = new Map(days.map((d, i) => [d, i]))
     const rows: Record<string, string | number>[] = days.map((day) => ({
@@ -55,7 +57,7 @@ export function StatsView({ records }: Props) {
       }
     }
     return rows
-  }, [filtered, periodDays, stackedTypes])
+  }, [filtered, periodDays, stackedTypes, nowMs])
 
   const typeData = useMemo(() => {
     const counts = new Map<VomitType, number>()

@@ -14,6 +14,7 @@ import {
   type MonthScrollState,
 } from '../lib/monthScroll'
 import { useMonthScrollStore } from '../hooks/useMonthScrollStore'
+import { useNow } from '../hooks/useNow'
 import { DayView } from './DayView'
 
 const MAX_TYPE_PAIRS = 3
@@ -50,7 +51,7 @@ export function CalendarView({
   onDeleteMarker,
   onSelectedDateChange,
 }: Props) {
-  const today = new Date()
+  const today = new Date(useNow())
   const { scrollState, commit, getState } = useMonthScrollStore(monthIndex(startOfMonth(today)))
   const [selectedKey, setSelectedKey] = useState(() => toDateKey(today))
   const [dayViewOpen, setDayViewOpen] = useState(false)
