@@ -38,6 +38,7 @@ import {
 import { evaluateNewRecord, violationToAlertEntry } from '../lib/thresholds'
 import { sortByDatetimeDesc } from '../lib/dates'
 import { resizeImage } from '../lib/image'
+import { getMediaKind } from '../lib/media'
 
 export type RuleInput = Omit<ThresholdRule, 'id'>
 
@@ -154,7 +155,7 @@ export function useStore(): Store {
     })()
   }, [])
 
-  /** Resizes and stashes new blobs (deduped by blob identity), keeping existing ids in order */
+  /** Resizes images and stashes prepared media (deduped by blob identity), keeping existing ids in order */
   async function resolvePhotoIds(photos: Array<string | Blob>): Promise<{ ids: string[]; newPhotos: PhotoEntry[] }> {
     const ids: string[] = []
     const newPhotos: PhotoEntry[] = []
@@ -166,9 +167,11 @@ export function useStore(): Store {
       }
       let id = seen.get(p)
       if (!id) {
+        const kind = getMediaKind(p)
+        if (!kind) throw new Error('사진 또는 영상만 저장할 수 있습니다.')
         id = uid()
         seen.set(p, id)
-        newPhotos.push({ id, blob: await resizeImage(p) })
+        newPhotos.push({ id, blob: kind === 'image' ? await resizeImage(p) : p })
       }
       ids.push(id)
     }

@@ -14,7 +14,7 @@ export interface Cat {
   photoId?: string
 }
 
-/** A photo stored in the photos store — id is the store key, blob the body */
+/** Media stored in the photos store — id is the store key, blob the body */
 export interface PhotoEntry {
   id: string
   blob: Blob
@@ -25,7 +25,7 @@ export interface VomitRecord {
   datetime: string // ISO
   catId: string
   types: VomitType[]
-  /** Photo id array (bodies live in the photos store) */
+  /** Media id array (bodies live in the photos store) */
   photos: string[]
   memo: string
   createdAt: string
@@ -75,7 +75,7 @@ export interface Marker {
   typeId: string
   catIds: string[]
   memo?: string
-  /** Photo id array (0+, unlimited — bodies live in the photos store) */
+  /** Media id array (0+, unlimited — bodies live in the photos store) */
   photos: string[]
   createdAt: string
   updatedAt: string

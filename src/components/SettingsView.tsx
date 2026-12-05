@@ -194,7 +194,7 @@ function PhotoStat({ cats }: { cats: Store['cats'] }) {
       <div data-testid="photo-stat-count" className="text-lg font-bold text-gray-800">
         {count ?? '…'}
       </div>
-      <div className="text-xs text-gray-500">사진</div>
+      <div className="text-xs text-gray-500">미디어</div>
     </div>
   )
 }

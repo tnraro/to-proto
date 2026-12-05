@@ -128,7 +128,7 @@ export async function getPhoto(id: string): Promise<Blob | undefined> {
   return entry?.blob
 }
 
-/** Photo bodies live in the photos store — its count is the source of truth */
+/** Media bodies live in the photos store — its count is the source of truth */
 export async function getPhotoCount(): Promise<number> {
   return dbCount('photos')
 }

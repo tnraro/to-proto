@@ -1,24 +1,5 @@
-import { useEffect, useState } from 'react'
-import { getPhoto } from './storage'
+import { useMedia } from './useMedia'
 
 export function usePhotoUrl(photoId?: string): string | undefined {
-  const [url, setUrl] = useState<string>()
-
-  useEffect(() => {
-    let cancelled = false
-    let objectUrl: string | undefined
-    if (!photoId) return
-    void (async () => {
-      const blob = await getPhoto(photoId)
-      if (!blob || cancelled) return
-      objectUrl = URL.createObjectURL(blob)
-      setUrl(objectUrl)
-    })()
-    return () => {
-      cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [photoId])
-
-  return photoId ? url : undefined
+  return useMedia(photoId)?.url
 }

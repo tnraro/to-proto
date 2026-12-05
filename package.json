@@ -12,6 +12,8 @@
     "icons": "bun run scripts/gen-icons.mjs"
   },
   "dependencies": {
+    "@mediabunny/aac-encoder": "^1.66.5",
+    "mediabunny": "^1.66.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-easy-crop": "^6.2.5",

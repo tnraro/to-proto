@@ -89,7 +89,9 @@ function MarkerFormContent({
       typeId,
       catIds,
       memo,
-      newPhotos: photoItems.filter((p) => !p.id).map((p, i) => ({ id: `d${i}`, blob: p.blob })),
+      newPhotos: photoItems
+        .filter((p) => !p.id && (!p.status || p.status === 'ready'))
+        .map((p, i) => ({ id: `d${i}`, blob: p.blob })),
       removedPhotos: initial.originalPhotoIds.filter((id) => !photoItems.some((p) => p.id === id)),
     }),
   )
@@ -118,9 +120,12 @@ function MarkerFormContent({
     setAddingType(false)
   }
 
+  const mediaProcessing = photoItems.some((p) => p.status === 'processing')
+  const mediaFailed = photoItems.some((p) => p.status === 'error')
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!datetime || !typeId) return
+    if (!datetime || !typeId || mediaProcessing || mediaFailed) return
     const [typeOk, catsOk] = await Promise.all([
       markerTypeExists(typeId),
       Promise.all(catIds.map(catExists)).then((rs) => rs.every(Boolean)),
@@ -258,7 +263,7 @@ function MarkerFormContent({
       </label>
 
       <div>
-        <span className="mb-1 block text-sm font-medium text-gray-600">사진</span>
+        <span className="mb-1 block text-sm font-medium text-gray-600">사진·영상</span>
         <PhotoSection items={photoItems} onChange={setPhotoItems} />
       </div>
 
@@ -266,10 +271,10 @@ function MarkerFormContent({
         <button
           type="submit"
           data-testid="marker-submit"
-          disabled={!datetime || !typeId}
+          disabled={!datetime || !typeId || mediaProcessing || mediaFailed}
           className="rounded-lg bg-primary px-5 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-40"
         >
-          {initial.context !== 'add' ? '수정 저장' : '마커 추가'}
+          {mediaProcessing ? '영상 변환 중…' : initial.context !== 'add' ? '수정 저장' : '마커 추가'}
         </button>
         <button
           type="button"

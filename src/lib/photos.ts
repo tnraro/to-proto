@@ -5,6 +5,9 @@ export interface PhotoItem {
   /** Existing photo id (undefined for newly added photos) */
   id?: string
   blob: Blob
+  status?: 'ready' | 'processing' | 'error'
+  progress?: number
+  error?: string
 }
 
 export async function loadPhotoItems(ids: string[]): Promise<PhotoItem[]> {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { usePhotoUrl } from '../lib/usePhotoUrl'
+import { useMedia } from '../lib/useMedia'
 
 const SWIPE_THRESHOLD = 50
 
@@ -13,9 +13,9 @@ interface Props {
 export function PhotoLightbox({ photoIds, initialIndex, onClose }: Props) {
   const count = photoIds.length
   const [index, setIndex] = useState(initialIndex)
-  const url = usePhotoUrl(photoIds[index % count])
-  usePhotoUrl(photoIds[(index - 1 + count) % count])
-  usePhotoUrl(photoIds[(index + 1) % count])
+  const media = useMedia(photoIds[index % count])
+  useMedia(photoIds[(index - 1 + count) % count])
+  useMedia(photoIds[(index + 1) % count])
 
   const startRef = useRef<{ x: number } | null>(null)
   const lastPointerOnPadding = useRef(false)
@@ -42,7 +42,7 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose }: Props) {
     <div
       className="fixed inset-0 z-50 flex touch-none flex-col items-center justify-center bg-black/90"
       onPointerDown={(e) => {
-        if ((e.target as HTMLElement).closest('button')) return
+        if ((e.target as HTMLElement).closest('button, video')) return
         startRef.current = { x: e.clientX }
         lastPointerOnPadding.current = e.target === e.currentTarget
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -69,7 +69,7 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose }: Props) {
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="사진 보기"
+      aria-label="미디어 보기"
     >
       <button
         onClick={onClose}
@@ -87,15 +87,25 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose }: Props) {
         <button
           onClick={() => go(-1)}
           className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/40 text-xl text-white hover:bg-black/60"
-          aria-label="이전 사진"
+          aria-label="이전 미디어"
         >
           ◀
         </button>
-        {url ? (
+        {media?.kind === 'image' ? (
           <img
-            src={url}
+            src={media.url}
             alt="기록 사진 확대"
             className="max-h-full max-w-[calc(100%-6rem)] rounded-lg object-contain"
+          />
+        ) : media?.kind === 'video' ? (
+          <video
+            key={photoIds[index % count]}
+            src={media.url}
+            aria-label="기록 영상 재생"
+            controls
+            playsInline
+            preload="metadata"
+            className="max-h-full max-w-[calc(100%-6rem)] rounded-lg"
           />
         ) : (
           <span className="text-sm text-white/50">로딩 중...</span>
@@ -103,7 +113,7 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose }: Props) {
         <button
           onClick={() => go(1)}
           className="absolute right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/40 text-xl text-white hover:bg-black/60"
-          aria-label="다음 사진"
+          aria-label="다음 미디어"
         >
           ▶
         </button>
