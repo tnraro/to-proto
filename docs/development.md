@@ -23,6 +23,8 @@ bun run icons        # regenerate public/ icons (scripts/gen-icons.mjs, sharp-ba
 
 ### E2E environment
 
+Strategy and rules: `docs/e2e-testing.md`.
+
 `scripts/e2e.ts` builds the app, starts `vite preview` on port 4173, runs the specs, and stops the server.
 
 - `CHROME_PATH` — Chromium executable. Defaults to `/usr/bin/chromium`, `chromium-browser`, `google-chrome-stable`, `google-chrome`.
