@@ -46,6 +46,7 @@ test('media gallery filters record and marker attachments and opens the viewer',
     await waitForTestIdGone(page, 'marker-form')
     await openTab(page, 'media')
     await waitForMediaCount(page, 4)
+    await clickTestId(page, 'filter-toggle')
 
     await clickText(page, '영상', 'button', '[aria-label="파일 종류 필터"]')
     await waitForMediaCount(page, 1)
@@ -94,6 +95,7 @@ test('media gallery paginates 24 attachments and resets after empty results', as
     await waitForText(page, '2 / 2', testId('media-view'))
     await clickText(page, '‹ 이전', 'button', testId('media-view'))
     await waitForMediaCount(page, 24)
+    await clickTestId(page, 'filter-toggle')
 
     await clickText(page, '영상', 'button', '[aria-label="파일 종류 필터"]')
     await waitForText(page, '조건에 맞는 미디어가 없습니다', testId('media-view'))

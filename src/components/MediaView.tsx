@@ -9,6 +9,7 @@ import {
 } from '../lib/mediaLibrary'
 import { formatAbsoluteTime } from '../lib/dates'
 import { Chip } from './ui/Chip'
+import { FilterPanelShell, FilterSection } from './ui/FilterPanelShell'
 import { MediaThumb } from './MediaThumb'
 import { PhotoLightbox } from './PhotoLightbox'
 
@@ -40,15 +41,16 @@ export function MediaView({ records, markers, cats, markerTypes, currentCatId }:
   }
 
   const details = pageItems.map((item) => mediaDetail(item, cats, markerTypes))
+  const activeFilterCount = (filters.media === 'all' ? 0 : 1) + (filters.source === 'all' ? 0 : 1)
 
   return (
     <div data-testid="media-view" className="flex h-full flex-col">
-      <div className="shrink-0 space-y-3 border-b border-gray-200 bg-white p-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-lg font-bold">미디어</h1>
-          <span className="text-xs text-gray-400">{loading ? '…' : `${filtered.length}개`}</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="파일 종류 필터">
+      <FilterPanelShell
+        activeCount={activeFilterCount}
+        resultLabel={loading ? '…' : `${filtered.length}개`}
+        onReset={() => changeFilters({ ...EMPTY_MEDIA_FILTERS })}
+      >
+        <FilterSection label="파일 종류" groupLabel="파일 종류 필터">
           {(
             [
               ['all', '전체'],
@@ -60,8 +62,8 @@ export function MediaView({ records, markers, cats, markerTypes, currentCatId }:
               {label}
             </Chip>
           ))}
-        </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="출처 필터">
+        </FilterSection>
+        <FilterSection label="출처" groupLabel="출처 필터">
           {(
             [
               ['all', '전체'],
@@ -73,8 +75,8 @@ export function MediaView({ records, markers, cats, markerTypes, currentCatId }:
               {label}
             </Chip>
           ))}
-        </div>
-      </div>
+        </FilterSection>
+      </FilterPanelShell>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {items.length === 0 ? (
