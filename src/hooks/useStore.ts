@@ -20,6 +20,7 @@ import {
   delPhotos,
   delRule,
   deleteCatAtomic,
+  deleteMediaAtomic,
   deleteRecordAtomic,
   getAllAlertLog,
   getAllCats,
@@ -60,6 +61,7 @@ export interface Store {
   addRecord: (input: RecordInput) => Promise<AlertEntry[]>
   updateRecord: (id: string, input: RecordInput) => Promise<void>
   deleteRecord: (id: string) => void
+  deleteMedia: (ids: string[]) => Promise<void>
   addMarker: (input: MarkerInput) => Promise<void>
   updateMarker: (id: string, input: MarkerInput) => Promise<void>
   deleteMarker: (id: string) => void
@@ -232,6 +234,17 @@ export function useStore(): Store {
     })()
   }, [records])
 
+  const deleteMedia = useCallback(async (ids: string[]) => {
+    if (ids.length === 0) return
+    const result = await deleteMediaAtomic(ids)
+    const recordsById = new Map(result.records.map((record) => [record.id, record]))
+    const markersById = new Map(result.markers.map((marker) => [marker.id, marker]))
+    const catsById = new Map(result.cats.map((cat) => [cat.id, cat]))
+    if (recordsById.size > 0) setRecords((prev) => prev.map((record) => recordsById.get(record.id) ?? record))
+    if (markersById.size > 0) setMarkers((prev) => prev.map((marker) => markersById.get(marker.id) ?? marker))
+    if (catsById.size > 0) setCats((prev) => prev.map((cat) => catsById.get(cat.id) ?? cat))
+  }, [])
+
   const addMarker = useCallback(
     async (input: MarkerInput) => {
       const now = new Date().toISOString()
@@ -362,6 +375,7 @@ export function useStore(): Store {
     addRecord,
     updateRecord,
     deleteRecord,
+    deleteMedia,
     addMarker,
     updateMarker,
     deleteMarker,

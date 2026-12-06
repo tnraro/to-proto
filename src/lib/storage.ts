@@ -1,5 +1,5 @@
 import type { AlertEntry, BaseDraft, Cat, Marker, MarkerType, PhotoEntry, ThresholdRule, VomitRecord } from '../types'
-import { dbClear, dbClearAll, dbCount, dbDel, dbDelByIndex, dbGet, dbGetAll, dbGetAllByIndex, dbPut, dbTxn, request } from './db'
+import { dbClear, dbClearAll, dbCount, dbDel, dbDelByIndex, dbGet, dbGetAll, dbGetAllByIndex, dbGetAllKeys, dbPut, dbTxn, request } from './db'
 
 export function uid(): string {
   return crypto.randomUUID()
@@ -151,6 +151,54 @@ export async function putMediaPoster(id: string, poster: Blob): Promise<Blob | u
 /** Media bodies live in the photos store — its count is the source of truth */
 export async function getPhotoCount(): Promise<number> {
   return dbCount('photos')
+}
+
+export async function getAllPhotoKeys(): Promise<string[]> {
+  return (await dbGetAllKeys('photos')).map(String)
+}
+
+export interface MediaDeleteResult {
+  records: VomitRecord[]
+  markers: Marker[]
+  cats: Cat[]
+}
+
+/**
+ * Deletes media bodies and strips every reference to them in one transaction.
+ * Owners stay; only their photo lists (or cat profile) change.
+ */
+export async function deleteMediaAtomic(ids: string[]): Promise<MediaDeleteResult> {
+  const targets = new Set(ids)
+  const result: MediaDeleteResult = { records: [], markers: [], cats: [] }
+  if (targets.size === 0) return result
+  await dbTxn(['photos', 'records', 'markers', 'cats'], 'readwrite', async (tx) => {
+    const now = new Date().toISOString()
+    const records = await request<VomitRecord[]>(tx.objectStore('records').getAll())
+    for (const record of records) {
+      if (!record.photos.some((id) => targets.has(id))) continue
+      const updated = { ...record, photos: record.photos.filter((id) => !targets.has(id)), updatedAt: now }
+      tx.objectStore('records').put(updated)
+      result.records.push(updated)
+    }
+    const markers = await request<Marker[]>(tx.objectStore('markers').getAll())
+    for (const marker of markers) {
+      if (!marker.photos.some((id) => targets.has(id))) continue
+      const updated = { ...marker, photos: marker.photos.filter((id) => !targets.has(id)), updatedAt: now }
+      tx.objectStore('markers').put(updated)
+      result.markers.push(updated)
+    }
+    const cats = await request<Cat[]>(tx.objectStore('cats').getAll())
+    for (const cat of cats) {
+      if (!cat.photoId || !targets.has(cat.photoId)) continue
+      const updated = { ...cat }
+      delete updated.photoId
+      tx.objectStore('cats').put(updated)
+      result.cats.push(updated)
+    }
+    const photos = tx.objectStore('photos')
+    for (const id of targets) photos.delete(id)
+  })
+  return result
 }
 
 export async function delPhotos(ids: string[]): Promise<void> {

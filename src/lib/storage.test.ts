@@ -4,7 +4,9 @@ import { dbGet, dbGetAll, dbPut, dbTxn, resetDbForTests } from './db'
 import {
   catExists,
   deleteCatAtomic,
+  deleteMediaAtomic,
   deleteRecordAtomic,
+  getAllPhotoKeys,
   getMediaEntry,
   getPhotoCount,
   markerTypeExists,
@@ -194,6 +196,70 @@ describe('deleteRecordAtomic', () => {
     expect(await dbGet('records', s.record.id)).toBeUndefined()
     expect(await dbGet('photos', s.recordPhotoId)).toBeUndefined()
     expect(await dbGet('photos', s.markerPhotoId)).toBeDefined()
+  })
+})
+
+describe('getAllPhotoKeys', () => {
+  test('returns every stored key', async () => {
+    const s = await seed()
+    expect((await getAllPhotoKeys()).sort()).toEqual([s.catPhotoId, s.recordPhotoId, s.markerPhotoId].sort())
+  })
+})
+
+describe('deleteMediaAtomic', () => {
+  test('deletes blobs and strips references while keeping owners', async () => {
+    const s = await seed()
+    const result = await deleteMediaAtomic([s.recordPhotoId, s.markerPhotoId, s.catPhotoId])
+
+    expect(await dbGet('photos', s.recordPhotoId)).toBeUndefined()
+    expect(await dbGet('photos', s.markerPhotoId)).toBeUndefined()
+    expect(await dbGet('photos', s.catPhotoId)).toBeUndefined()
+    expect((await dbGet<VomitRecord>('records', s.record.id))?.photos).toEqual([])
+    expect((await dbGet<Marker>('markers', s.markerSolo.id))?.photos).toEqual([])
+    expect((await dbGet<Cat>('cats', s.cat.id))?.photoId).toBeUndefined()
+    expect(result.records.map((record) => record.id)).toEqual([s.record.id])
+    expect(result.markers.map((marker) => marker.id)).toEqual([s.markerSolo.id])
+    expect(result.cats.map((cat) => cat.id)).toEqual([s.cat.id])
+  })
+
+  test('strips shared references before deleting the blob', async () => {
+    const shared = 'shared-photo'
+    const record: VomitRecord = {
+      id: uid(),
+      datetime: '2026-08-01T10:00:00.000Z',
+      catId: 'c1',
+      types: ['food'],
+      photos: [shared],
+      memo: '',
+      createdAt: '2026-08-01T10:00:00.000Z',
+      updatedAt: '2026-08-01T10:00:00.000Z',
+    }
+    const marker: Marker = {
+      id: uid(),
+      datetime: '2026-08-01T11:00:00.000Z',
+      typeId: 't1',
+      catIds: ['c1'],
+      photos: [shared],
+      createdAt: '2026-08-01T11:00:00.000Z',
+      updatedAt: '2026-08-01T11:00:00.000Z',
+    }
+    await dbPut('records', record)
+    await dbPut('markers', marker)
+    await dbPut('photos', { id: shared, blob: blob(7) } satisfies PhotoEntry)
+
+    await deleteMediaAtomic([shared])
+
+    expect((await dbGet<VomitRecord>('records', record.id))?.photos).toEqual([])
+    expect((await dbGet<Marker>('markers', marker.id))?.photos).toEqual([])
+    expect(await dbGet('photos', shared)).toBeUndefined()
+  })
+
+  test('ignores empty and unknown ids', async () => {
+    const s = await seed()
+    await deleteMediaAtomic([])
+    await deleteMediaAtomic(['unknown-photo'])
+    expect(await getPhotoCount()).toBe(3)
+    expect(await dbGet<VomitRecord>('records', s.record.id)).toEqual(s.record)
   })
 })
 

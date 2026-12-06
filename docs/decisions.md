@@ -17,3 +17,9 @@ Schema migrations stay synchronous inside `upgradeneeded`; data migrations run a
 Progress is a `meta`-store marker written inside each migration's own transaction rather than in localStorage: writing it in the same tx makes the migration atomic (a crash retries it whole), and transaction serialization keeps concurrent tabs from double-applying. Migrations must never blind-write: they can run on empty stores (fresh installs) and retry after a crash, so inserts must be existence-guarded and id changes must cascade every reference within the same transaction.
 
 Seeded defaults (the built-in '식사' marker type) belong in data migrations rather than app code: the marker makes the seed run exactly once, so a user deleting the default is respected — an app-level "seed when empty" would resurrect it on every launch. If a user already created a type named '식사', its id is canonicalized to the fixed `meal` id and referencing markers are cascaded, instead of seeding a duplicate.
+
+## Media ownership is derived, and deletion is atomic
+
+The media manager lists one item per `photos` key and derives its owners by scanning `records`, `markers`, and `cats`. A separate owner index would duplicate data that already lives in those stores and would drift after edits, migrations, or failed writes. Unreferenced keys are shown instead of hidden so storage can be reclaimed and integrity problems stay visible.
+
+Deleting media runs one transaction across `photos`, `records`, `markers`, and `cats`: every owner reference is stripped and the blob is removed together. Owners themselves stay. This makes dangling references impossible even when the same blob is referenced from several owners, and it keeps the media manager from needing owner-specific deletion paths.

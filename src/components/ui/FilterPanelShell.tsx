@@ -4,34 +4,38 @@ interface FilterPanelShellProps {
   activeCount: number
   resultLabel: string
   onReset: () => void
+  action?: ReactNode
   children: ReactNode
 }
 
-export function FilterPanelShell({ activeCount, resultLabel, onReset, children }: FilterPanelShellProps) {
+export function FilterPanelShell({ activeCount, resultLabel, onReset, action, children }: FilterPanelShellProps) {
   const [open, setOpen] = useState(false)
 
   return (
     <div className="shrink-0 border-b border-gray-200 bg-white">
-      <button
-        type="button"
-        data-testid="filter-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="flex min-h-12 w-full items-center justify-between px-4"
-      >
-        <span className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-gray-900">필터</span>
-          {activeCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-white">
-              {activeCount}
-            </span>
-          )}
-        </span>
-        <span className="flex items-center gap-2 text-xs text-gray-400">
-          {resultLabel}
-          <span className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}>▼</span>
-        </span>
-      </button>
+      <div className="flex min-h-12 items-center gap-1 px-4">
+        <button
+          type="button"
+          data-testid="filter-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="flex min-h-12 flex-1 items-center justify-between"
+        >
+          <span className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-gray-900">필터</span>
+            {activeCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-white">
+                {activeCount}
+              </span>
+            )}
+          </span>
+          <span className="flex items-center gap-2 text-xs text-gray-400">
+            {resultLabel}
+            <span className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}>▼</span>
+          </span>
+        </button>
+        {action}
+      </div>
 
       {open && (
         <div className="space-y-4 border-t border-gray-100 px-4 py-4">

@@ -4,9 +4,17 @@ import { useMedia } from '../lib/useMedia'
 
 const SWIPE_THRESHOLD = 50
 
-interface MediaLightboxDetail {
+export interface MediaLightboxAction {
+  label: string
+  onClick: () => void
+  danger?: boolean
+  testId?: string
+}
+
+export interface MediaLightboxDetail {
   title: string
   subtitle?: string
+  actions?: MediaLightboxAction[]
 }
 
 interface Props {
@@ -14,13 +22,16 @@ interface Props {
   initialIndex: number
   onClose: () => void
   details?: MediaLightboxDetail[]
+  unavailableIds?: string[]
 }
 
-export function PhotoLightbox({ photoIds, initialIndex, onClose, details }: Props) {
+export function PhotoLightbox({ photoIds, initialIndex, onClose, details, unavailableIds }: Props) {
   const count = photoIds.length
   const [index, setIndex] = useState(initialIndex)
   const detail = details?.[index % count]
-  const media = useMedia(photoIds[index % count])
+  const currentId = photoIds[index % count]
+  const unavailable = unavailableIds?.includes(currentId) ?? false
+  const media = useMedia(currentId)
   useMedia(photoIds[(index - 1 + count) % count])
   useMedia(photoIds[(index + 1) % count])
 
@@ -91,6 +102,25 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose, details }: Prop
           <div className="mb-1">
             <p className="text-sm font-medium text-white">{detail.title}</p>
             {detail.subtitle && <p className="mt-0.5 text-xs text-white/60">{detail.subtitle}</p>}
+            {detail.actions && detail.actions.length > 0 && (
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {detail.actions.map((action, actionIndex) => (
+                  <button
+                    key={`${action.label}-${actionIndex}`}
+                    type="button"
+                    onClick={action.onClick}
+                    data-testid={action.testId}
+                    className={`min-h-8 rounded-full px-3 text-xs font-medium ${
+                      action.danger
+                        ? 'bg-red-600/80 text-white hover:bg-red-600'
+                        : 'bg-white/15 text-white hover:bg-white/25'
+                    }`}
+                  >
+                    {action.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <span className="text-sm text-white/70">
@@ -106,10 +136,12 @@ export function PhotoLightbox({ photoIds, initialIndex, onClose, details }: Prop
         >
           ◀
         </button>
-        {media?.kind === 'image' ? (
+        {unavailable ? (
+          <span className="text-sm text-white/60">파일 없음</span>
+        ) : media?.kind === 'image' ? (
           <img
             src={media.url}
-            alt="기록 사진 확대"
+            alt="미디어 확대"
             className="max-h-full max-w-[calc(100%-6rem)] rounded-lg object-contain"
           />
         ) : media?.kind === 'video' ? (

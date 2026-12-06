@@ -226,6 +226,10 @@ function Shell() {
             cats={cats}
             markerTypes={markerTypes}
             currentCatId={currentCatId}
+            deleteMedia={store.deleteMedia}
+            onOpenRecord={handleEdit}
+            onOpenMarker={handleEditMarker}
+            onOpenCat={() => navigate('/settings')}
           />
         )}
         {(matchCalendar || isDefaultTab) && calendarView}

@@ -47,10 +47,10 @@ test('record photo is persisted in IndexedDB, opens in the lightbox and is delet
     expect(await count(page, 'img[alt="기록 사진"]')).toBe(1)
 
     await clickSelector(page, 'img[alt="기록 사진"]')
-    await page.waitForSelector('img[alt="기록 사진 확대"]')
+    await page.waitForSelector('img[alt="미디어 확대"]')
     await waitForText(page, '1 / 1', '[role="dialog"]')
     await clickAriaLabel(page, '닫기')
-    await page.waitForFunction(() => !document.querySelector('img[alt="기록 사진 확대"]'))
+    await page.waitForFunction(() => !document.querySelector('img[alt="미디어 확대"]'))
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await waitForTestId(page, 'tab-record')

@@ -67,6 +67,11 @@ export async function dbGetAll<T>(store: StoreName): Promise<T[]> {
   return request(db.transaction(store, 'readonly').objectStore(store).getAll() as IDBRequest<T[]>)
 }
 
+export async function dbGetAllKeys(store: StoreName): Promise<IDBValidKey[]> {
+  const db = await openDB()
+  return request(db.transaction(store, 'readonly').objectStore(store).getAllKeys())
+}
+
 export async function dbGetAllByIndex<T>(store: StoreName, index: string, value: string): Promise<T[]> {
   const db = await openDB()
   return request(db.transaction(store, 'readonly').objectStore(store).index(index).getAll(value) as IDBRequest<T[]>)
