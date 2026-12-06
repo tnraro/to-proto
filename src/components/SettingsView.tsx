@@ -8,7 +8,7 @@ import { MarkerTypeManager } from './MarkerTypeManager'
 import { Card } from './ui/Card'
 import { applyUpdate, checkForUpdate, usePwaStatus } from '../lib/pwa'
 
-type NavTab = 'record' | 'calendar' | 'stats' | 'alert' | 'settings'
+type NavTab = 'record' | 'media' | 'calendar' | 'stats' | 'alert' | 'settings'
 
 export function SettingsView({
   cats,
@@ -64,7 +64,7 @@ export function SettingsView({
           <Stat label="규칙" value={rules.length} onClick={() => onNavigate('alert')} />
           <Stat label="경고 이력" value={alertLog.length} onClick={() => onNavigate('alert')} />
           <Stat label="마커" value={markers.length} />
-          <PhotoStat cats={cats} />
+          <PhotoStat cats={cats} onClick={() => onNavigate('media')} />
         </dl>
         <div className="mt-3">
           <StorageUsage version={usageVersion} />
@@ -163,13 +163,25 @@ export function SettingsView({
   )
 }
 
-function Stat({ label, value, onClick }: { label: string; value: number; onClick?: () => void }) {
+function Stat({
+  label,
+  value,
+  onClick,
+  valueTestId,
+}: {
+  label: string
+  value: number | string
+  onClick?: () => void
+  valueTestId?: string
+}) {
   return (
     <button
       onClick={onClick}
       className="rounded-lg bg-gray-50 px-3 py-2.5 text-center hover:bg-gray-100"
     >
-      <div className="text-lg font-bold text-gray-800">{value}</div>
+      <div data-testid={valueTestId} className="text-lg font-bold text-gray-800">
+        {value}
+      </div>
       <div className="text-xs text-gray-500">{label}</div>
     </button>
   )
@@ -178,7 +190,7 @@ function Stat({ label, value, onClick }: { label: string; value: number; onClick
 /** Photo count straight from the photos store (source of truth), not summed
  *  from reference sites — cats are edited on this same screen, so cats is the
  *  refetch trigger */
-function PhotoStat({ cats }: { cats: Store['cats'] }) {
+function PhotoStat({ cats, onClick }: { cats: Store['cats']; onClick?: () => void }) {
   const [count, setCount] = useState<number | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -189,14 +201,7 @@ function PhotoStat({ cats }: { cats: Store['cats'] }) {
       cancelled = true
     }
   }, [cats])
-  return (
-    <div className="rounded-lg bg-gray-50 px-3 py-2.5 text-center">
-      <div data-testid="photo-stat-count" className="text-lg font-bold text-gray-800">
-        {count ?? '…'}
-      </div>
-      <div className="text-xs text-gray-500">미디어</div>
-    </div>
-  )
+  return <Stat label="미디어" value={count ?? '…'} onClick={onClick} valueTestId="photo-stat-count" />
 }
 
 type Usage = { usage: number; persisted: boolean | null } | null | undefined

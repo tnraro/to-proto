@@ -61,6 +61,15 @@ test('cats can be added and renamed, header filter scopes calendar and stats, re
   })
 }, 90_000)
 
+test('media stat in the data overview opens the media tab', async () => {
+  await withPage(browser, 'settings-media-stat', async (page) => {
+    await onboard(page, ['모모'])
+    await openTab(page, 'settings')
+    await clickTestId(page, 'photo-stat-count')
+    await waitForTestId(page, 'media-view')
+  })
+}, 60_000)
+
 test('cat management form rejects blank names', async () => {
   await withPage(browser, 'settings-cat-form', async (page) => {
     await onboard(page, ['모모'])
