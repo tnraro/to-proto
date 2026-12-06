@@ -72,7 +72,7 @@ export interface Store {
   updateRule: (id: string, input: RuleInput) => void
   deleteRule: (id: string) => void
   deleteAlert: (id: string) => void
-  clearAlerts: () => void
+  clearAlerts: () => Promise<void>
   resetAll: () => void
   /** Reloads every store from IndexedDB (cross-tab edits become visible) */
   refresh: () => Promise<void>
@@ -337,9 +337,9 @@ export function useStore(): Store {
     void delAlertEntry(id)
   }, [])
 
-  const clearAlerts = useCallback(() => {
+  const clearAlerts = useCallback(async () => {
+    await clearAlertLog()
     setAlertLog([])
-    void clearAlertLog()
   }, [])
 
   const resetAll = useCallback(() => {

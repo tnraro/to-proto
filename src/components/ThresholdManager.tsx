@@ -61,7 +61,7 @@ export function ThresholdManager({ cats, rules, alertLog, addRule, updateRule, d
           {alertLog.length > 0 && (
             <button
               onClick={() => {
-                if (confirm('경고 이력을 모두 지울까요?')) clearAlerts()
+                if (confirm('경고 이력을 모두 지울까요?')) void clearAlerts()
               }}
               className="text-sm text-red-500 hover:text-red-600"
             >
