@@ -170,7 +170,7 @@ export function MediaView({
   const details = pageItems.map((item) =>
     mediaDetail(item, cats, markers, markerTypes, {
       onDownload: () => downloadItem(item),
-      onOpenSource: () => openOwner(item.owners[0]),
+      onOpenOwner: () => openOwner(item.owners[0]),
       onDelete: () => void deleteMediaItems([item.mediaId]),
     }),
   )
@@ -349,7 +349,7 @@ export function MediaView({
 
 interface DetailHandlers {
   onDownload: () => void
-  onOpenSource: () => void
+  onOpenOwner: () => void
   onDelete: () => void
 }
 
@@ -390,9 +390,9 @@ function mediaDetail(
     actions.push({ label: '다운로드', onClick: handlers.onDownload, testId: 'media-download' })
     if (item.owners.length > 0) {
       actions.push({
-        label: primary?.kind === 'cat' ? '설정 열기' : '원본 열기',
-        onClick: handlers.onOpenSource,
-        testId: 'media-open-source',
+        label: primary?.kind === 'cat' ? '설정 열기' : primary?.kind === 'marker' ? '마커 수정' : '기록 수정',
+        onClick: handlers.onOpenOwner,
+        testId: 'media-open-owner',
       })
     }
     actions.push({ label: '삭제', onClick: handlers.onDelete, danger: true, testId: 'media-delete' })

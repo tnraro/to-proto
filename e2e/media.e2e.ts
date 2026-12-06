@@ -239,8 +239,8 @@ test('orphan blobs and broken references are listed, filtered and cleaned', asyn
   })
 }, 120_000)
 
-test('opening the source from the viewer opens the owning record form', async () => {
-  await withPage(browser, 'media-open-source', async (page) => {
+test('opening the owner from the viewer opens the record form', async () => {
+  await withPage(browser, 'media-open-owner', async (page) => {
     await onboard(page, ['모모'])
     await openTab(page, 'record')
     await openAddRecord(page)
@@ -252,7 +252,8 @@ test('opening the source from the viewer opens the owning record form', async ()
     await waitForMediaCount(page, 1)
     await clickSelector(page, `${testId('media-grid')} button[aria-label="기록 사진 열기"]`)
     await waitForText(page, '구토 기록', '[role="dialog"]')
-    await clickTestId(page, 'media-open-source')
+    await waitForText(page, '기록 수정', '[role="dialog"]')
+    await clickTestId(page, 'media-open-owner')
     await waitForTestId(page, 'record-form')
     const memo = await page.$eval(
       `${testId('record-form')} ${testId('record-memo')}`,
