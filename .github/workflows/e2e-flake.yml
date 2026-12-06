@@ -1,0 +1,37 @@
+name: E2E flake detection
+
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-flake
+  cancel-in-progress: true
+
+jobs:
+  flake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
+        with:
+          chrome-version: stable
+      - run: bun run test:e2e -- --rerun-each=3 --randomize
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+          E2E_JUNIT: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-flake-results
+          path: test-results/
+          if-no-files-found: ignore

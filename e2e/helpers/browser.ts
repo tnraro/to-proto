@@ -1,4 +1,5 @@
 import { accessSync, constants, existsSync, mkdirSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import puppeteer, { type Browser, type BrowserContext, type Page } from 'puppeteer-core'
 
@@ -20,6 +21,8 @@ export interface DialogEntry {
   type: string
   message: string
   action: DialogAction
+  /** False when the test did not queue an action for this dialog */
+  expected: boolean
 }
 
 interface DialogState {
@@ -27,11 +30,20 @@ interface DialogState {
   log: DialogEntry[]
 }
 
+interface PageDiagnostics {
+  pageErrors: string[]
+  consoleErrors: { type: string; text: string }[]
+  requestFailures: { url: string; errorText: string }[]
+}
+
 const dialogs = new WeakMap<Page, DialogState>()
+const diagnostics = new WeakMap<Page, PageDiagnostics>()
 
 export interface PageOptions {
   /** Keep the production service worker enabled */
   serviceWorker?: boolean
+  /** Prepare same-origin storage before the app's first load */
+  seed?: (page: Page) => Promise<void>
 }
 
 export async function launchBrowser(): Promise<Browser> {
@@ -95,7 +107,9 @@ export async function withContext<T>(
     return page
   }
   try {
-    return await fn(context)
+    const result = await fn(context)
+    assertPageHealth(pages)
+    return result
   } catch (error) {
     await captureFailure(pages, name)
     throw error
@@ -116,13 +130,31 @@ export async function openApp(context: BrowserContext, options: PageOptions = {}
   const state: DialogState = { queue: [], log: [] }
   dialogs.set(page, state)
   page.on('dialog', async (dialog) => {
-    const action = state.queue.shift() ?? 'accept'
-    state.log.push({ type: dialog.type(), message: dialog.message(), action })
+    const queued = state.queue.shift()
+    const action = queued ?? 'dismiss'
+    state.log.push({ type: dialog.type(), message: dialog.message(), action, expected: queued !== undefined })
     try {
       await (action === 'accept' ? dialog.accept() : dialog.dismiss())
     } catch {
       // The dialog may already be gone if the page navigated while it was open
     }
+  })
+
+  const pageDiagnostics: PageDiagnostics = { pageErrors: [], consoleErrors: [], requestFailures: [] }
+  diagnostics.set(page, pageDiagnostics)
+  page.on('pageerror', (error) => {
+    pageDiagnostics.pageErrors.push(error instanceof Error ? (error.stack ?? error.message) : String(error))
+  })
+  page.on('console', (message) => {
+    if (message.type() === 'error') pageDiagnostics.consoleErrors.push({ type: message.type(), text: message.text() })
+  })
+  page.on('requestfailed', (request) => {
+    const errorText = request.failure()?.errorText ?? 'unknown'
+    // Navigation and reloads cancel in-flight requests; those are not failures
+    if (errorText === 'net::ERR_ABORTED') return
+    const url = request.url()
+    if (!options.serviceWorker && (url.includes('sw.js') || url.includes('registerSW'))) return
+    pageDiagnostics.requestFailures.push({ url, errorText })
   })
 
   const cdp = await page.createCDPSession()
@@ -132,11 +164,21 @@ export async function openApp(context: BrowserContext, options: PageOptions = {}
     await cdp.send('Network.setBlockedURLs', { urls: ['*sw.js*', '*registerSW*'] })
   }
 
+  if (options.seed) {
+    await page.goto(seedUrl(), { waitUntil: 'domcontentloaded' })
+    await options.seed(page)
+  }
+
   await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' })
   await page.bringToFront()
   await page.waitForSelector('[data-testid="onboarding"], [data-testid="tab-record"]', { timeout: 30_000 })
   await page.addStyleTag({ content: '*{transition-duration:0ms !important;animation-duration:0ms !important}' })
   return page
+}
+
+/** A static same-origin asset used to seed storage before the app boots */
+function seedUrl(): string {
+  return new URL('icon.svg', BASE_URL.endsWith('/') ? BASE_URL : `${BASE_URL}/`).href
 }
 
 export function dialogLog(page: Page): DialogEntry[] {
@@ -157,17 +199,63 @@ export async function waitForDialog(page: Page, text: string, timeout = 10_000):
   throw new Error(`Dialog containing "${text}" did not appear`)
 }
 
+/** Fails the test when an unqueued dialog appeared or a queued action went unused */
+function assertPageHealth(pages: Page[]): void {
+  const problems: string[] = []
+  for (const [index, page] of pages.entries()) {
+    const pageNumber = index + 1
+    const dialogState = dialogs.get(page)
+    if (dialogState) {
+      for (const entry of dialogState.log) {
+        if (!entry.expected) {
+          problems.push(`unexpected ${entry.type} dialog on page ${pageNumber}: ${entry.message}`)
+        }
+      }
+      if (dialogState.queue.length > 0) {
+        problems.push(`${dialogState.queue.length} queued dialog action(s) unused on page ${pageNumber}`)
+      }
+    }
+    for (const error of diagnostics.get(page)?.pageErrors ?? []) {
+      problems.push(`uncaught page error on page ${pageNumber}: ${error}`)
+    }
+  }
+  if (problems.length > 0) throw new Error(problems.join('\n'))
+}
+
 async function captureFailure(pages: Page[], name: string): Promise<void> {
   if (pages.length === 0) return
   mkdirSync(RESULT_DIR, { recursive: true })
   for (const [index, page] of pages.entries()) {
     const suffix = pages.length > 1 ? `-${index + 1}` : ''
-    const file = join(RESULT_DIR, `${safeName(name)}${suffix}.png`)
-    try {
-      await page.screenshot({ path: file, fullPage: true })
-    } catch {
-      // The browser may already be closed; the original error is more useful
-    }
+    await capturePage(page, join(RESULT_DIR, `${safeName(name)}${suffix}`))
+  }
+}
+
+async function capturePage(page: Page, base: string): Promise<void> {
+  try {
+    await page.screenshot({ path: `${base}.png`, fullPage: true })
+  } catch {
+    // The browser may already be closed; the original error is more useful
+  }
+
+  const pageDiagnostics = diagnostics.get(page)
+  const payload = {
+    url: page.url(),
+    title: await page.title().catch(() => ''),
+    consoleErrors: pageDiagnostics?.consoleErrors ?? [],
+    pageErrors: pageDiagnostics?.pageErrors ?? [],
+    requestFailures: pageDiagnostics?.requestFailures ?? [],
+    dialogs: dialogLog(page),
+  }
+  try {
+    await writeFile(`${base}.json`, JSON.stringify(payload, null, 2))
+  } catch {
+    // Artifact capture must not mask the original failure
+  }
+  try {
+    await writeFile(`${base}.html`, await page.content())
+  } catch {
+    // Artifact capture must not mask the original failure
   }
 }
 

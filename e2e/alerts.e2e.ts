@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import type { Browser } from 'puppeteer-core'
-import { closeBrowser, launchBrowser, waitForDialog, withPage } from './helpers/browser'
+import { closeBrowser, launchBrowser, queueDialog, waitForDialog, withPage } from './helpers/browser'
 import {
   clickTestId,
   clickText,
@@ -43,6 +43,7 @@ test('threshold rule raises a modal, logs history and clears', async () => {
     await waitForText(page, '전체 고양이 · 종류 무관 · 1일 내 1회 이상 (현재 1회)', '[data-testid="alert-view"]')
     await waitForText(page, '경고 이력 (1)', '[data-testid="alert-view"]')
 
+    queueDialog(page, 'accept')
     await clickText(page, '전체 지우기')
     await waitForDialog(page, '경고 이력을 모두 지울까요?')
     await waitForText(page, '경고 이력이 없습니다', '[data-testid="alert-view"]')

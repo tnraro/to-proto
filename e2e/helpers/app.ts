@@ -1,7 +1,7 @@
 import type { Page } from 'puppeteer-core'
 import { addDays, toDateKey } from '../../src/lib/dates'
 import type { VomitType } from '../../src/types'
-import { waitForDialog } from './browser'
+import { queueDialog, waitForDialog, type DialogAction } from './browser'
 import {
   clickAriaLabel,
   clickTestId,
@@ -39,6 +39,32 @@ export function daysAgoKey(days: number): string {
 export function localDateTime(dayKey: string): string {
   const now = new Date()
   return `${dayKey}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
+
+/** Waits for the debounced form draft to reach IndexedDB */
+export async function waitForDraft(page: Page, memo: string, id: 'record' | 'marker' = 'record'): Promise<void> {
+  await page.waitForFunction(
+    async (expected, draftId) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('to-app')
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+      try {
+        const draft = await new Promise<{ memo?: string } | undefined>((resolve, reject) => {
+          const request = db.transaction('draft', 'readonly').objectStore('draft').get(draftId)
+          request.onsuccess = () => resolve(request.result as { memo?: string } | undefined)
+          request.onerror = () => reject(request.error)
+        })
+        return draft?.memo === expected
+      } finally {
+        db.close()
+      }
+    },
+    { timeout: 10_000, polling: 'raf' },
+    memo,
+    id,
+  )
 }
 
 export async function openTab(page: Page, tab: Tab): Promise<void> {
@@ -104,10 +130,12 @@ export async function editRecord(page: Page, options: RecordOptions = {}): Promi
   await submitRecord(page, options)
 }
 
-export async function deleteRecord(page: Page): Promise<void> {
+export async function deleteRecord(page: Page, action: DialogAction = 'accept'): Promise<void> {
   await clickAriaLabel(page, '기록 메뉴')
+  queueDialog(page, action)
   await clickTestId(page, 'record-delete')
-  await waitForDialog(page, '기록을 삭제할까요?')
+  const dialog = await waitForDialog(page, '기록을 삭제할까요?')
+  if (dialog.action !== action) throw new Error(`Expected dialog action ${action}, got ${dialog.action}`)
 }
 
 export interface MarkerOptions {
@@ -153,10 +181,12 @@ export async function editMarker(page: Page, options: MarkerOptions = {}): Promi
   await waitForTestIdGone(page, 'marker-form')
 }
 
-export async function deleteMarker(page: Page): Promise<void> {
+export async function deleteMarker(page: Page, action: DialogAction = 'accept'): Promise<void> {
   await clickAriaLabel(page, '마커 메뉴')
+  queueDialog(page, action)
   await clickTestId(page, 'marker-delete')
-  await waitForDialog(page, '마커를 삭제할까요?')
+  const dialog = await waitForDialog(page, '마커를 삭제할까요?')
+  if (dialog.action !== action) throw new Error(`Expected dialog action ${action}, got ${dialog.action}`)
 }
 
 export interface RuleOptions {

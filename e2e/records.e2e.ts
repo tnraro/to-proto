@@ -1,14 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import type { Browser } from 'puppeteer-core'
-import { closeBrowser, launchBrowser, queueDialog, waitForDialog, withPage } from './helpers/browser'
-import {
-  clickAriaLabel,
-  clickTestId,
-  count,
-  waitForTestId,
-  waitForText,
-  waitForTextGone,
-} from './helpers/dom'
+import { closeBrowser, launchBrowser, withPage } from './helpers/browser'
+import { clickTestId, count, waitForTestId, waitForText, waitForTextGone } from './helpers/dom'
 import { addRecord, deleteRecord, editRecord, markerCount, onboard, openTab, recordCount } from './helpers/app'
 
 let browser: Browser
@@ -62,10 +55,7 @@ test('deleting a record is confirmed and can be cancelled', async () => {
     await openTab(page, 'record')
     await addRecord(page, { types: ['foam'], memo: '남겨둘 기록' })
 
-    await clickAriaLabel(page, '기록 메뉴')
-    queueDialog(page, 'dismiss')
-    await clickTestId(page, 'record-delete')
-    await waitForDialog(page, '기록을 삭제할까요?')
+    await deleteRecord(page, 'dismiss')
     await waitForText(page, '남겨둘 기록', '[data-testid="record-browser"]')
     expect(await recordCount(page)).toBe(1)
   })

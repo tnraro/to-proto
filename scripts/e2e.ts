@@ -1,4 +1,4 @@
-import { accessSync, constants, existsSync } from 'node:fs'
+import { accessSync, constants, existsSync, mkdirSync } from 'node:fs'
 
 const root = process.cwd()
 const port = Number(process.env.E2E_PORT ?? 4173)
@@ -7,6 +7,8 @@ const externalServer = Boolean(process.env.E2E_BASE_URL)
 const browserUrl = process.env.E2E_BROWSER_URL
 const serverTimeoutMs = 45_000
 const testTimeoutMs = 90_000
+const junitFile = 'test-results/junit.xml'
+const extraTestArgs = process.argv.slice(2)
 
 const BROWSER_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -94,7 +96,14 @@ try {
   const files = testFiles()
   if (files.length === 0) throw new Error('No e2e specs found')
 
-  exitCode = await run(['bun', 'test', '--timeout', String(testTimeoutMs), ...files], {
+  const testArgs = ['bun', 'test', '--timeout', String(testTimeoutMs)]
+  if (process.env.E2E_JUNIT === '1') {
+    mkdirSync('test-results', { recursive: true })
+    testArgs.push('--reporter=junit', `--reporter-outfile=${junitFile}`)
+  }
+  testArgs.push(...extraTestArgs, ...files)
+
+  exitCode = await run(testArgs, {
     ...process.env,
     TZ: 'Asia/Seoul',
     E2E_BASE_URL: baseUrl,

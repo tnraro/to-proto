@@ -33,8 +33,11 @@ Strategy and rules: `docs/e2e-testing.md`.
 - `E2E_BROWSER_URL` — attach to a running Chrome DevTools endpoint (for example a container) instead of launching Chromium.
 - `E2E_PORT` — preview port, default 4173.
 - `E2E_HEADED=1` — show the browser while debugging.
+- `E2E_JUNIT=1` — also write `test-results/junit.xml`.
 
-Failures write screenshots to `test-results/`. With `E2E_BROWSER_URL` the browser may run on another host or in a container; file-upload fixtures are resolved by the browser, so the repository must be readable at the same path there.
+Arguments after `--` are forwarded to `bun test`, for example `bun run test:e2e -- --rerun-each=3 --randomize`.
+
+Failures write a screenshot, DOM snapshot, and JSON diagnostics to `test-results/`. With `E2E_BROWSER_URL` the browser may run on another host or in a container; file-upload fixtures are resolved by the browser, so the repository must be readable at the same path there.
 
 ## Verification
 

@@ -10,7 +10,7 @@ import {
   waitForTestId,
   waitForTestIdGone,
 } from './helpers/dom'
-import { onboard, openAddRecord, openTab } from './helpers/app'
+import { onboard, openAddRecord, openTab, waitForDraft } from './helpers/app'
 
 let browser: Browser
 
@@ -28,13 +28,13 @@ test('an autosaved draft is restored after reload and discarded on close', async
     await openTab(page, 'record')
     await openAddRecord(page)
     await fillTestId(page, 'record-memo', '임시 메모')
-    // The autosave timer is 500ms
-    await Bun.sleep(800)
+    await waitForDraft(page, '임시 메모')
 
     // A reload closes the form without going through the discard path
     await page.reload({ waitUntil: 'domcontentloaded' })
     await waitForTestId(page, 'tab-record')
     await openTab(page, 'record')
+    queueDialog(page, 'accept')
     await openAddRecord(page)
     const restoreDialog = await waitForDialog(page, '이전에 작성 중이던 내용이 있습니다. 불러올까요?')
     expect(restoreDialog.action).toBe('accept')
